@@ -242,7 +242,8 @@ export function BodegaView({
     try {
       const nextUnitActual =
         mat.unitActualCost > 0 ? mat.unitActualCost : mat.unitEstimatedCost;
-      const res = await fetch(`/api/taller/materials/${mat.id}`, {
+
+      const matRes = await fetch(`/api/taller/materials/${mat.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -250,11 +251,42 @@ export function BodegaView({
           unitActualCost: nextUnitActual,
         }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "No se pudo actualizar.");
+      const matData = await matRes.json();
+      if (!matRes.ok) throw new Error(matData.error ?? "No se pudo actualizar.");
+
+      // Guardar o sumar también en la Bodega para que aparezca en Con stock
+      if (mat.inventoryItemId) {
+        await fetch(`/api/taller/inventory/${mat.inventoryItemId}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            markPurchased: {
+              boughtQty: mat.quantityNeeded,
+              unitCost: nextUnitActual,
+              supplier: mat.supplier,
+            },
+          }),
+        });
+      } else {
+        await fetch("/api/taller/inventory", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: mat.name,
+            category: mat.category,
+            quantityAvailable: mat.quantityNeeded,
+            neededToBuy: 0,
+            unit: mat.unit,
+            unitCost: nextUnitActual,
+            supplier: mat.supplier,
+            notes: mat.notes || `Proyecto: ${mat.projectName}`,
+          }),
+        });
+      }
+
       await onReload();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error marcando comprado.");
+      setError(err instanceof Error ? err.message : "Error marcando en stock.");
     } finally {
       setBusyId(null);
     }
