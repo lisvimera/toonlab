@@ -248,7 +248,7 @@ export function TallerApp() {
 
   if (auth.loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#010103] text-[#9d98b4]">
+      <div className="min-h-screen flex items-center justify-center bg-[#181a24] text-[#b5b2c9]">
         <Loader2 className="w-6 h-6 animate-spin" />
       </div>
     );
@@ -267,8 +267,8 @@ export function TallerApp() {
   }
 
   return (
-    <div className="min-h-screen bg-[#010103] text-[#f4f4f8] pb-14">
-      <header className="sticky top-0 z-20 border-b border-white/10 bg-[#010103]/90 backdrop-blur-md">
+    <div className="min-h-screen bg-[#181a24] text-[#f4f4f8] pb-14">
+      <header className="sticky top-0 z-20 border-b border-white/14 bg-[#181a24]/92 backdrop-blur-md">
         <div className="max-w-4xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <div className="h-9 w-9 rounded-xl bg-[#c8c3f2]/15 border border-[#c8c3f2]/30 flex items-center justify-center text-[#c8c3f2]">
@@ -276,9 +276,9 @@ export function TallerApp() {
             </div>
             <div>
               <h1 className="text-sm sm:text-base font-semibold text-white leading-tight">
-                ToonLab · Taller Privado
+                ToonLab · Central de Materiales
               </h1>
-              <p className="text-[11px] text-[#9d98b4]">
+              <p className="text-[11px] text-[#b5b2c9]">
                 Presupuestos, materiales y bodega
               </p>
             </div>
@@ -303,7 +303,7 @@ export function TallerApp() {
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/12 bg-white/5 px-3 py-2 text-xs text-[#9d98b4] hover:text-white"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/12 bg-white/5 px-3 py-2 text-xs text-[#b5b2c9] hover:text-white"
               title="Cerrar sesión"
             >
               <LogOut className="w-3.5 h-3.5" />
@@ -319,7 +319,7 @@ export function TallerApp() {
             className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold border transition ${
               activeTab === "proyectos"
                 ? "bg-[#c8c3f2] text-[#010103] border-[#c8c3f2]"
-                : "bg-white/5 text-[#9d98b4] border-white/10 hover:text-white"
+                : "bg-white/5 text-[#b5b2c9] border-white/14 hover:text-white"
             }`}
           >
             <FolderKanban className="w-3.5 h-3.5" />
@@ -334,7 +334,7 @@ export function TallerApp() {
             className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold border transition ${
               activeTab === "bodega"
                 ? "bg-[#c8c3f2] text-[#010103] border-[#c8c3f2]"
-                : "bg-white/5 text-[#9d98b4] border-white/10 hover:text-white"
+                : "bg-white/5 text-[#b5b2c9] border-white/14 hover:text-white"
             }`}
           >
             <Package className="w-3.5 h-3.5" />
@@ -390,7 +390,7 @@ export function TallerApp() {
                 <h2 className="text-lg font-semibold text-white">
                   Proyectos de manualidades
                 </h2>
-                <p className="text-xs text-[#9d98b4]">
+                <p className="text-xs text-[#b5b2c9]">
                   Planifica los materiales necesarios antes de comprar y usa
                   proyectos pasados como plantilla.
                 </p>
@@ -418,10 +418,10 @@ export function TallerApp() {
             {showCreateForm && (
               <form
                 onSubmit={handleCreateProject}
-                className="rounded-2xl border border-[#c8c3f2]/30 bg-[#0e0d14] p-4 grid grid-cols-1 sm:grid-cols-2 gap-3"
+                className="rounded-2xl border border-[#c8c3f2]/30 bg-[#222533] p-4 grid grid-cols-1 sm:grid-cols-2 gap-3"
               >
                 <div className="sm:col-span-2">
-                  <label className="block text-[11px] text-[#9d98b4] mb-1">
+                  <label className="block text-[11px] text-[#b5b2c9] mb-1">
                     Nombre del proyecto *
                   </label>
                   <input
@@ -429,18 +429,18 @@ export function TallerApp() {
                     onChange={(e) => setNewName(e.target.value)}
                     placeholder="Ej. Cúpula pareja gatos, diorama escritorio..."
                     required
-                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2.5 text-sm text-white"
+                    className="w-full rounded-xl border border-white/15 bg-[#151721] px-3 py-2.5 text-sm text-white"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] text-[#9d98b4] mb-1">
+                  <label className="block text-[11px] text-[#b5b2c9] mb-1">
                     Copiar materiales desde (plantilla)
                   </label>
                   <select
                     value={cloneFromId}
                     onChange={(e) => setCloneFromId(e.target.value)}
-                    className="w-full rounded-xl border border-white/15 bg-black/70 px-3 py-2.5 text-sm text-white"
+                    className="w-full rounded-xl border border-white/15 bg-[#151721] px-3 py-2.5 text-sm text-white"
                   >
                     <option value="">Proyecto en blanco</option>
                     {projects.map((p) => (
@@ -452,7 +452,7 @@ export function TallerApp() {
                 </div>
 
                 <div>
-                  <label className="block text-[11px] text-[#9d98b4] mb-1">
+                  <label className="block text-[11px] text-[#b5b2c9] mb-1">
                     Presupuesto tope (COP)
                   </label>
                   <input
@@ -462,12 +462,12 @@ export function TallerApp() {
                     value={newBudget}
                     onChange={(e) => setNewBudget(e.target.value)}
                     placeholder="Ej. 50000"
-                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2.5 text-sm text-white"
+                    className="w-full rounded-xl border border-white/15 bg-[#151721] px-3 py-2.5 text-sm text-white"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] text-[#9d98b4] mb-1">
+                  <label className="block text-[11px] text-[#b5b2c9] mb-1">
                     Tipo / Estado
                   </label>
                   <select
@@ -475,7 +475,7 @@ export function TallerApp() {
                     onChange={(e) =>
                       setNewStatus(e.target.value as ProjectStatus)
                     }
-                    className="w-full rounded-xl border border-white/15 bg-black/70 px-3 py-2.5 text-sm text-white"
+                    className="w-full rounded-xl border border-white/15 bg-[#151721] px-3 py-2.5 text-sm text-white"
                   >
                     <option value="en_curso">En curso</option>
                     <option value="finalizado">Terminado</option>
@@ -484,7 +484,7 @@ export function TallerApp() {
                 </div>
 
                 <div>
-                  <label className="block text-[11px] text-[#9d98b4] mb-1">
+                  <label className="block text-[11px] text-[#b5b2c9] mb-1">
                     Horas estimadas de trabajo
                   </label>
                   <input
@@ -494,12 +494,12 @@ export function TallerApp() {
                     value={newHours}
                     onChange={(e) => setNewHours(e.target.value)}
                     placeholder="Ej. 20"
-                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2.5 text-sm text-white"
+                    className="w-full rounded-xl border border-white/15 bg-[#151721] px-3 py-2.5 text-sm text-white"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] text-[#9d98b4] mb-1">
+                  <label className="block text-[11px] text-[#b5b2c9] mb-1">
                     Valor por hora mano de obra (COP)
                   </label>
                   <input
@@ -509,12 +509,12 @@ export function TallerApp() {
                     value={newHourlyRate}
                     onChange={(e) => setNewHourlyRate(e.target.value)}
                     placeholder="Ej. 10000"
-                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2.5 text-sm text-white"
+                    className="w-full rounded-xl border border-white/15 bg-[#151721] px-3 py-2.5 text-sm text-white"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] text-[#9d98b4] mb-1">
+                  <label className="block text-[11px] text-[#b5b2c9] mb-1">
                     Margen taller / herramientas (%)
                   </label>
                   <input
@@ -524,24 +524,24 @@ export function TallerApp() {
                     value={newMarginPct}
                     onChange={(e) => setNewMarginPct(e.target.value)}
                     placeholder="Ej. 20"
-                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2.5 text-sm text-white"
+                    className="w-full rounded-xl border border-white/15 bg-[#151721] px-3 py-2.5 text-sm text-white"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] text-[#9d98b4] mb-1">
+                  <label className="block text-[11px] text-[#b5b2c9] mb-1">
                     Fecha de entrega
                   </label>
                   <input
                     type="date"
                     value={newTargetEndDate}
                     onChange={(e) => setNewTargetEndDate(e.target.value)}
-                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2.5 text-sm text-white"
+                    className="w-full rounded-xl border border-white/15 bg-[#151721] px-3 py-2.5 text-sm text-white"
                   />
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label className="block text-[11px] text-[#9d98b4] mb-1">
+                  <label className="block text-[11px] text-[#b5b2c9] mb-1">
                     Notas o medidas clave
                   </label>
                   <textarea
@@ -549,7 +549,7 @@ export function TallerApp() {
                     value={newNotes}
                     onChange={(e) => setNewNotes(e.target.value)}
                     placeholder="Detalles para recordar en futuros proyectos"
-                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-sm text-white"
+                    className="w-full rounded-xl border border-white/15 bg-[#151721] px-3 py-2 text-sm text-white"
                   />
                 </div>
 
@@ -557,7 +557,7 @@ export function TallerApp() {
                   <button
                     type="button"
                     onClick={() => setShowCreateForm(false)}
-                    className="rounded-xl border border-white/12 px-3.5 py-2 text-xs text-[#9d98b4]"
+                    className="rounded-xl border border-white/12 px-3.5 py-2 text-xs text-[#b5b2c9]"
                   >
                     Cancelar
                   </button>
@@ -602,7 +602,7 @@ export function TallerApp() {
                     className={`rounded-full px-3 py-1.5 text-xs font-medium border transition ${
                       statusFilter === key
                         ? "bg-[#c8c3f2] text-[#010103] border-[#c8c3f2]"
-                        : "bg-white/5 text-[#9d98b4] border-white/10 hover:text-white"
+                        : "bg-white/5 text-[#b5b2c9] border-white/14 hover:text-white"
                     }`}
                   >
                     {label}
@@ -612,11 +612,11 @@ export function TallerApp() {
             )}
 
             {loadingProjects && projects.length === 0 ? (
-              <div className="py-12 flex justify-center text-[#9d98b4]">
+              <div className="py-12 flex justify-center text-[#b5b2c9]">
                 <Loader2 className="w-6 h-6 animate-spin" />
               </div>
             ) : projects.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-white/15 p-8 text-center text-xs text-[#9d98b4]">
+              <div className="rounded-2xl border border-dashed border-white/15 p-8 text-center text-xs text-[#b5b2c9]">
                 Aún no tienes proyectos. Crea el primero con el botón superior.
               </div>
             ) : (
@@ -645,7 +645,7 @@ export function TallerApp() {
                   return (
                     <div
                       key={proj.id}
-                      className="rounded-2xl border border-white/12 bg-[#0e0d14] p-4 flex flex-col justify-between gap-4 hover:border-white/25 transition"
+                      className="rounded-2xl border border-white/12 bg-[#222533] p-4 flex flex-col justify-between gap-4 hover:border-white/25 transition"
                     >
                       <button
                         type="button"
@@ -664,20 +664,20 @@ export function TallerApp() {
                         </div>
 
                         {proj.notes && (
-                          <p className="text-xs text-[#9d98b4] line-clamp-2">
+                          <p className="text-xs text-[#b5b2c9] line-clamp-2">
                             {proj.notes}
                           </p>
                         )}
 
                         <div className="grid grid-cols-2 gap-2 pt-1 text-xs">
-                          <div className="rounded-xl bg-black/40 border border-white/8 p-2.5">
-                            <p className="text-[10px] text-[#9d98b4]">
+                          <div className="rounded-xl bg-[#161822] border border-white/12 p-2.5">
+                            <p className="text-[10px] text-[#b5b2c9]">
                               Materiales listos
                             </p>
                             <p className="font-semibold text-white mt-0.5">
                               {proj.readyItems} / {proj.totalItems} ({matPct}%)
                             </p>
-                            <p className="text-[10px] text-[#9d98b4] mt-0.5">
+                            <p className="text-[10px] text-[#b5b2c9] mt-0.5">
                               M.O.: {formatMoney(pricing.laborCost)} · +
                               {proj.profitMarginPct}%
                             </p>
@@ -700,7 +700,7 @@ export function TallerApp() {
                         </div>
                       </button>
 
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/8 pt-3 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/12 pt-3 text-xs">
                         <div className="flex items-center gap-3">
                           <button
                             type="button"
@@ -745,7 +745,7 @@ export function TallerApp() {
             <div className="sm:hidden flex justify-center pt-2">
               <a
                 href="/api/taller/export?format=csv"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-white/12 bg-white/5 px-4 py-2 text-xs text-[#9d98b4]"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-white/12 bg-white/5 px-4 py-2 text-xs text-[#b5b2c9]"
               >
                 <Download className="w-3.5 h-3.5" />
                 Exportar tabla Excel (CSV)

@@ -47,15 +47,15 @@ export function TallerLogin({
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-10 bg-[#010103]">
-      <div className="w-full max-w-sm rounded-2xl border border-white/12 bg-[#0e0d14] p-6 shadow-2xl">
+    <div className="min-h-screen flex items-center justify-center px-4 py-10 bg-[#181a24]">
+      <div className="w-full max-w-sm rounded-2xl border border-white/12 bg-[#222533] p-6 shadow-2xl">
         <div className="flex items-center gap-3 mb-5">
           <div className="h-11 w-11 rounded-xl bg-[#c8c3f2]/15 border border-[#c8c3f2]/30 flex items-center justify-center text-[#c8c3f2]">
             <Lock className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-lg font-semibold text-white">Taller Privado</h1>
-            <p className="text-xs text-[#9d98b4]">
+            <h1 className="text-lg font-semibold text-white">Central de Materiales</h1>
+            <p className="text-xs text-[#b5b2c9]">
               Control de materiales y presupuestos
             </p>
           </div>
@@ -80,7 +80,7 @@ export function TallerLogin({
           <div>
             <label
               htmlFor="taller-password"
-              className="block text-xs font-medium text-[#9d98b4] mb-1.5"
+              className="block text-xs font-medium text-[#b5b2c9] mb-1.5"
             >
               Contraseña de acceso
             </label>
@@ -92,7 +92,7 @@ export function TallerLogin({
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Ingresa tu clave del taller"
               disabled={!authConfigured || submitting}
-              className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-3 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-[#c8c3f2]"
+              className="w-full rounded-xl border border-white/15 bg-[#151721] px-3.5 py-3 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-[#c8c3f2]"
             />
           </div>
 

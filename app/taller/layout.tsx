@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Taller Privado — ToonLab",
+  title: "Central de Materiales — ToonLab",
   robots: {
     index: false,
     follow: false,

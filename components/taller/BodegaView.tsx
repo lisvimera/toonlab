@@ -357,7 +357,7 @@ export function BodegaView({
     return (
       <div
         key={item.id}
-        className="rounded-2xl border border-white/10 bg-[#0e0d14] p-3.5 sm:p-4 space-y-2.5"
+        className="rounded-2xl border border-white/14 bg-[#222533] p-3.5 sm:p-4 space-y-2.5"
       >
         {!isEditing ? (
           <>
@@ -368,11 +368,10 @@ export function BodegaView({
                     {item.name}
                   </span>
                   <span
-                    className={`text-[11px] rounded-full border px-2.5 py-0.5 font-medium ${
-                      outOfStock
+                    className={`text-[11px] rounded-full border px-2.5 py-0.5 font-medium ${outOfStock
                         ? "bg-rose-500/15 text-rose-300 border-rose-400/30"
                         : "bg-emerald-500/15 text-emerald-300 border-emerald-400/30"
-                    }`}
+                      }`}
                   >
                     {outOfStock
                       ? "Agotado (0)"
@@ -383,12 +382,12 @@ export function BodegaView({
                       Falta comprar: {item.neededToBuy} {item.unit}
                     </span>
                   )}
-                  <span className="text-[11px] text-[#9d98b4]">
+                  <span className="text-[11px] text-[#b5b2c9]">
                     · {item.category}
                   </span>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#9d98b4]">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#b5b2c9]">
                   {item.supplier && (
                     <span className="inline-flex items-center gap-1 text-[#c8c3f2]">
                       <MapPin className="w-3 h-3" />
@@ -401,7 +400,7 @@ export function BodegaView({
                 </div>
 
                 {item.notes && (
-                  <p className="text-xs text-[#9d98b4]">{item.notes}</p>
+                  <p className="text-xs text-[#b5b2c9]">{item.notes}</p>
                 )}
               </div>
 
@@ -409,11 +408,11 @@ export function BodegaView({
                 <div className="text-left sm:text-right mr-1">
                   <p className="text-sm font-semibold text-white">
                     {formatMoney(item.unitCost)}{" "}
-                    <span className="text-[11px] font-normal text-[#9d98b4]">
+                    <span className="text-[11px] font-normal text-[#b5b2c9]">
                       c/u
                     </span>
                   </p>
-                  <p className="text-[11px] text-[#9d98b4]">
+                  <p className="text-[11px] text-[#b5b2c9]">
                     {stockFilter === "por_comprar"
                       ? `Est: ${formatMoney(Math.round(item.neededToBuy * item.unitCost))}`
                       : `Stock: ${formatMoney(lineTotal)}`}
@@ -435,7 +434,7 @@ export function BodegaView({
                       type="button"
                       disabled={isBusy}
                       onClick={() => handleQueueRestock(item, 0)}
-                      className="rounded-xl border border-white/12 px-2.5 py-1.5 text-[11px] text-[#9d98b4] hover:text-white"
+                      className="rounded-xl border border-white/12 px-2.5 py-1.5 text-[11px] text-[#b5b2c9] hover:text-white"
                       title="Quitar de lista por comprar"
                     >
                       Quitar
@@ -443,13 +442,13 @@ export function BodegaView({
                   </>
                 ) : (
                   <>
-                    <div className="inline-flex items-center rounded-xl border border-white/12 bg-black/40">
+                    <div className="inline-flex items-center rounded-xl border border-white/12 bg-[#161822]">
                       <button
                         type="button"
                         disabled={isBusy || outOfStock}
                         onClick={() => handleStepQty(item, -1)}
                         aria-label="Restar 1"
-                        className="p-2 text-[#9d98b4] hover:text-white disabled:opacity-35"
+                        className="p-2 text-[#b5b2c9] hover:text-white disabled:opacity-35"
                       >
                         <Minus className="w-3.5 h-3.5" />
                       </button>
@@ -461,7 +460,7 @@ export function BodegaView({
                         disabled={isBusy}
                         onClick={() => handleStepQty(item, 1)}
                         aria-label="Sumar 1"
-                        className="p-2 text-[#9d98b4] hover:text-white"
+                        className="p-2 text-[#b5b2c9] hover:text-white"
                       >
                         <Plus className="w-3.5 h-3.5" />
                       </button>
@@ -485,7 +484,7 @@ export function BodegaView({
                   type="button"
                   onClick={() => startEdit(item)}
                   aria-label={`Editar ${item.name}`}
-                  className="p-2 rounded-lg border border-white/10 text-[#9d98b4] hover:text-white hover:bg-white/5"
+                  className="p-2 rounded-lg border border-white/14 text-[#b5b2c9] hover:text-white hover:bg-white/5"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
                 </button>
@@ -494,7 +493,7 @@ export function BodegaView({
                   disabled={isBusy}
                   onClick={() => handleDelete(item)}
                   aria-label={`Eliminar ${item.name}`}
-                  className="p-2 rounded-lg border border-white/10 text-rose-300/80 hover:text-rose-200 hover:bg-rose-500/10"
+                  className="p-2 rounded-lg border border-white/14 text-rose-300/80 hover:text-rose-200 hover:bg-rose-500/10"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -502,9 +501,9 @@ export function BodegaView({
             </div>
 
             {isBuying && (
-              <div className="pt-2.5 border-t border-white/10 grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div className="pt-2.5 border-t border-white/14 grid grid-cols-2 sm:grid-cols-4 gap-2">
                 <div>
-                  <label className="block text-[10px] text-[#9d98b4] mb-1">
+                  <label className="block text-[10px] text-[#b5b2c9] mb-1">
                     Cantidad comprada
                   </label>
                   <input
@@ -513,11 +512,11 @@ export function BodegaView({
                     step="0.01"
                     value={buyQty}
                     onChange={(e) => setBuyQty(e.target.value)}
-                    className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-1.5 text-xs text-white"
+                    className="w-full rounded-lg border border-white/15 bg-[#151721] px-2.5 py-1.5 text-xs text-white"
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] text-[#9d98b4] mb-1">
+                  <label className="block text-[10px] text-[#b5b2c9] mb-1">
                     Costo unit. real
                   </label>
                   <input
@@ -526,25 +525,25 @@ export function BodegaView({
                     step="100"
                     value={buyUnitCost}
                     onChange={(e) => setBuyUnitCost(e.target.value)}
-                    className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-1.5 text-xs text-white"
+                    className="w-full rounded-lg border border-white/15 bg-[#151721] px-2.5 py-1.5 text-xs text-white"
                   />
                 </div>
                 <div className="col-span-2">
-                  <label className="block text-[10px] text-[#9d98b4] mb-1">
+                  <label className="block text-[10px] text-[#b5b2c9] mb-1">
                     Dónde se compró
                   </label>
                   <input
                     value={buySupplier}
                     onChange={(e) => setBuySupplier(e.target.value)}
                     placeholder="Tienda o lugar"
-                    className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-1.5 text-xs text-white"
+                    className="w-full rounded-lg border border-white/15 bg-[#151721] px-2.5 py-1.5 text-xs text-white"
                   />
                 </div>
                 <div className="col-span-2 sm:col-span-4 flex justify-end gap-2">
                   <button
                     type="button"
                     onClick={() => setBuyingInvId(null)}
-                    className="rounded-lg border border-white/12 px-3 py-1.5 text-xs text-[#9d98b4]"
+                    className="rounded-lg border border-white/12 px-3 py-1.5 text-xs text-[#b5b2c9]"
                   >
                     Cancelar
                   </button>
@@ -563,17 +562,17 @@ export function BodegaView({
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
             <div className="col-span-2 sm:col-span-3">
-              <label className="block text-[10px] text-[#9d98b4] mb-1">
+              <label className="block text-[10px] text-[#b5b2c9] mb-1">
                 Material
               </label>
               <input
                 value={editName}
                 onChange={(e) => setEditName(e.target.value)}
-                className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-2 text-xs text-white"
+                className="w-full rounded-lg border border-white/15 bg-[#151721] px-2.5 py-2 text-xs text-white"
               />
             </div>
             <div className="col-span-2 sm:col-span-3">
-              <label className="block text-[10px] text-[#9d98b4] mb-1">
+              <label className="block text-[10px] text-[#b5b2c9] mb-1">
                 Categoría
               </label>
               <select
@@ -581,7 +580,7 @@ export function BodegaView({
                 onChange={(e) =>
                   setEditCategory(e.target.value as MaterialCategory)
                 }
-                className="w-full rounded-lg border border-white/15 bg-black/70 px-2.5 py-2 text-xs text-white"
+                className="w-full rounded-lg border border-white/15 bg-[#151721] px-2.5 py-2 text-xs text-white"
               >
                 {MATERIAL_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
@@ -591,7 +590,7 @@ export function BodegaView({
               </select>
             </div>
             <div>
-              <label className="block text-[10px] text-[#9d98b4] mb-1">
+              <label className="block text-[10px] text-[#b5b2c9] mb-1">
                 Disponible
               </label>
               <input
@@ -600,11 +599,11 @@ export function BodegaView({
                 step="0.01"
                 value={editQty}
                 onChange={(e) => setEditQty(e.target.value)}
-                className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-2 text-xs text-white"
+                className="w-full rounded-lg border border-white/15 bg-[#151721] px-2.5 py-2 text-xs text-white"
               />
             </div>
             <div>
-              <label className="block text-[10px] text-[#9d98b4] mb-1">
+              <label className="block text-[10px] text-[#b5b2c9] mb-1">
                 Por comprar
               </label>
               <input
@@ -613,21 +612,21 @@ export function BodegaView({
                 step="0.01"
                 value={editNeeded}
                 onChange={(e) => setEditNeeded(e.target.value)}
-                className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-2 text-xs text-white"
+                className="w-full rounded-lg border border-white/15 bg-[#151721] px-2.5 py-2 text-xs text-white"
               />
             </div>
             <div>
-              <label className="block text-[10px] text-[#9d98b4] mb-1">
+              <label className="block text-[10px] text-[#b5b2c9] mb-1">
                 Unidad
               </label>
               <input
                 value={editUnit}
                 onChange={(e) => setEditUnit(e.target.value)}
-                className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-2 text-xs text-white"
+                className="w-full rounded-lg border border-white/15 bg-[#151721] px-2.5 py-2 text-xs text-white"
               />
             </div>
             <div>
-              <label className="block text-[10px] text-[#9d98b4] mb-1">
+              <label className="block text-[10px] text-[#b5b2c9] mb-1">
                 Costo unitario
               </label>
               <input
@@ -636,45 +635,45 @@ export function BodegaView({
                 step="100"
                 value={editUnitCost}
                 onChange={(e) => setEditUnitCost(e.target.value)}
-                className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-2 text-xs text-white"
+                className="w-full rounded-lg border border-white/15 bg-[#151721] px-2.5 py-2 text-xs text-white"
               />
             </div>
             <div className="col-span-2 sm:col-span-2">
-              <label className="block text-[10px] text-[#9d98b4] mb-1">
+              <label className="block text-[10px] text-[#b5b2c9] mb-1">
                 Última compra
               </label>
               <input
                 type="date"
                 value={editDate}
                 onChange={(e) => setEditDate(e.target.value)}
-                className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-2 text-xs text-white"
+                className="w-full rounded-lg border border-white/15 bg-[#151721] px-2.5 py-2 text-xs text-white"
               />
             </div>
             <div className="col-span-2 sm:col-span-3">
-              <label className="block text-[10px] text-[#9d98b4] mb-1">
+              <label className="block text-[10px] text-[#b5b2c9] mb-1">
                 Dónde se compró
               </label>
               <input
                 value={editSupplier}
                 onChange={(e) => setEditSupplier(e.target.value)}
-                className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-2 text-xs text-white"
+                className="w-full rounded-lg border border-white/15 bg-[#151721] px-2.5 py-2 text-xs text-white"
               />
             </div>
             <div className="col-span-2 sm:col-span-3">
-              <label className="block text-[10px] text-[#9d98b4] mb-1">
+              <label className="block text-[10px] text-[#b5b2c9] mb-1">
                 Notas
               </label>
               <input
                 value={editNotes}
                 onChange={(e) => setEditNotes(e.target.value)}
-                className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-2 text-xs text-white"
+                className="w-full rounded-lg border border-white/15 bg-[#151721] px-2.5 py-2 text-xs text-white"
               />
             </div>
             <div className="col-span-2 sm:col-span-6 flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setEditingId(null)}
-                className="rounded-lg border border-white/12 px-3 py-1.5 text-xs text-[#9d98b4]"
+                className="rounded-lg border border-white/12 px-3 py-1.5 text-xs text-[#b5b2c9]"
               >
                 Cancelar
               </button>
@@ -700,7 +699,7 @@ export function BodegaView({
           <h2 className="text-lg font-semibold text-white">
             Bodega del taller
           </h2>
-          <p className="text-xs text-[#9d98b4]">
+          <p className="text-xs text-[#b5b2c9]">
             Controla qué tienes, dónde lo compraste y qué te hace falta por
             comprar.
           </p>
@@ -735,8 +734,8 @@ export function BodegaView({
 
       {/* Métricas de bodega */}
       <div className="grid grid-cols-3 gap-2.5">
-        <div className="rounded-xl border border-white/10 bg-[#0e0d14] p-3">
-          <p className="text-[11px] text-[#9d98b4]">Con stock</p>
+        <div className="rounded-xl border border-white/14 bg-[#222533] p-3">
+          <p className="text-[11px] text-[#b5b2c9]">Con stock</p>
           <p className="text-base sm:text-lg font-semibold text-emerald-300 mt-0.5">
             {inStockCount}
           </p>
@@ -744,15 +743,15 @@ export function BodegaView({
         <button
           type="button"
           onClick={() => setStockFilter("por_comprar")}
-          className="text-left rounded-xl border border-amber-400/25 bg-[#0e0d14] p-3 hover:border-amber-400/50 transition"
+          className="text-left rounded-xl border border-amber-400/25 bg-[#222533] p-3 hover:border-amber-400/50 transition"
         >
           <p className="text-[11px] text-amber-300">Por comprar</p>
           <p className="text-base sm:text-lg font-semibold text-white mt-0.5">
             {totalToBuyCount}
           </p>
         </button>
-        <div className="rounded-xl border border-white/10 bg-[#0e0d14] p-3">
-          <p className="text-[11px] text-[#9d98b4]">Valor en bodega</p>
+        <div className="rounded-xl border border-white/14 bg-[#222533] p-3">
+          <p className="text-[11px] text-[#b5b2c9]">Valor en bodega</p>
           <p className="text-base sm:text-lg font-semibold text-[#c8c3f2] mt-0.5">
             {formatMoney(totalInventoryValue)}
           </p>
@@ -769,11 +768,10 @@ export function BodegaView({
       {formMode !== "none" && (
         <form
           onSubmit={handleAdd}
-          className={`rounded-2xl border p-4 grid grid-cols-2 sm:grid-cols-6 gap-3 bg-[#0e0d14] ${
-            formMode === "buy"
+          className={`rounded-2xl border p-4 grid grid-cols-2 sm:grid-cols-6 gap-3 bg-[#222533] ${formMode === "buy"
               ? "border-amber-400/35"
               : "border-[#c8c3f2]/30"
-          }`}
+            }`}
         >
           <div className="col-span-2 sm:col-span-6 flex items-center justify-between">
             <h3 className="text-sm font-semibold text-white">
@@ -784,14 +782,14 @@ export function BodegaView({
             <button
               type="button"
               onClick={() => setFormMode("none")}
-              className="text-xs text-[#9d98b4] hover:text-white"
+              className="text-xs text-[#b5b2c9] hover:text-white"
             >
               Cerrar
             </button>
           </div>
 
           <div className="col-span-2 sm:col-span-3">
-            <label className="block text-[11px] text-[#9d98b4] mb-1">
+            <label className="block text-[11px] text-[#b5b2c9] mb-1">
               Material *
             </label>
             <input
@@ -799,18 +797,18 @@ export function BodegaView({
               onChange={(e) => setName(e.target.value)}
               placeholder="Ej. Pistola de silicona, porcelanicrón, moños"
               required
-              className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2.5 text-sm text-white"
+              className="w-full rounded-xl border border-white/15 bg-[#151721] px-3 py-2.5 text-sm text-white"
             />
           </div>
 
           <div className="col-span-2 sm:col-span-3">
-            <label className="block text-[11px] text-[#9d98b4] mb-1">
+            <label className="block text-[11px] text-[#b5b2c9] mb-1">
               Categoría
             </label>
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value as MaterialCategory)}
-              className="w-full rounded-xl border border-white/15 bg-black/70 px-3 py-2.5 text-sm text-white"
+              className="w-full rounded-xl border border-white/15 bg-[#151721] px-3 py-2.5 text-sm text-white"
             >
               {MATERIAL_CATEGORIES.map((cat) => (
                 <option key={cat} value={cat}>
@@ -821,7 +819,7 @@ export function BodegaView({
           </div>
 
           <div className="col-span-1 sm:col-span-1">
-            <label className="block text-[11px] text-[#9d98b4] mb-1">
+            <label className="block text-[11px] text-[#b5b2c9] mb-1">
               {formMode === "buy" ? "Cant. a comprar" : "Cant. comprada"}
             </label>
             <input
@@ -830,24 +828,24 @@ export function BodegaView({
               step="0.01"
               value={qty}
               onChange={(e) => setQty(e.target.value)}
-              className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2.5 text-sm text-white"
+              className="w-full rounded-xl border border-white/15 bg-[#151721] px-3 py-2.5 text-sm text-white"
             />
           </div>
 
           <div className="col-span-1 sm:col-span-1">
-            <label className="block text-[11px] text-[#9d98b4] mb-1">
+            <label className="block text-[11px] text-[#b5b2c9] mb-1">
               Unidad
             </label>
             <input
               value={unit}
               onChange={(e) => setUnit(e.target.value)}
               placeholder="und / g / ml"
-              className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2.5 text-sm text-white"
+              className="w-full rounded-xl border border-white/15 bg-[#151721] px-3 py-2.5 text-sm text-white"
             />
           </div>
 
           <div className="col-span-2 sm:col-span-2">
-            <label className="block text-[11px] text-[#9d98b4] mb-1">
+            <label className="block text-[11px] text-[#b5b2c9] mb-1">
               {formMode === "buy"
                 ? "Costo unit. estimado"
                 : "Costo unitario (COP)"}
@@ -859,20 +857,20 @@ export function BodegaView({
               value={unitCost}
               onChange={(e) => setUnitCost(e.target.value)}
               placeholder="Ej. 1000"
-              className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2.5 text-sm text-white"
+              className="w-full rounded-xl border border-white/15 bg-[#151721] px-3 py-2.5 text-sm text-white"
             />
           </div>
 
           {formMode === "stock" && (
             <div className="col-span-2 sm:col-span-2">
-              <label className="block text-[11px] text-[#9d98b4] mb-1">
+              <label className="block text-[11px] text-[#b5b2c9] mb-1">
                 Fecha de compra
               </label>
               <input
                 type="date"
                 value={purchasedAt}
                 onChange={(e) => setPurchasedAt(e.target.value)}
-                className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2.5 text-sm text-white"
+                className="w-full rounded-xl border border-white/15 bg-[#151721] px-3 py-2.5 text-sm text-white"
               />
             </div>
           )}
@@ -880,7 +878,7 @@ export function BodegaView({
           <div
             className={`col-span-2 ${formMode === "buy" ? "sm:col-span-2" : "sm:col-span-3"}`}
           >
-            <label className="block text-[11px] text-[#9d98b4] mb-1">
+            <label className="block text-[11px] text-[#b5b2c9] mb-1">
               {formMode === "buy"
                 ? "Dónde comprarlo (tienda)"
                 : "Dónde se compró (tienda / lugar)"}
@@ -889,21 +887,21 @@ export function BodegaView({
               value={supplier}
               onChange={(e) => setSupplier(e.target.value)}
               placeholder="Ej. Panamericana, Centro local 12"
-              className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2.5 text-sm text-white"
+              className="w-full rounded-xl border border-white/15 bg-[#151721] px-3 py-2.5 text-sm text-white"
             />
           </div>
 
           <div
             className={`col-span-2 ${formMode === "buy" ? "sm:col-span-6" : "sm:col-span-3"}`}
           >
-            <label className="block text-[11px] text-[#9d98b4] mb-1">
+            <label className="block text-[11px] text-[#b5b2c9] mb-1">
               Notas (referencia, color, tamaño)
             </label>
             <input
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Opcional"
-              className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2.5 text-sm text-white"
+              className="w-full rounded-xl border border-white/15 bg-[#151721] px-3 py-2.5 text-sm text-white"
             />
           </div>
 
@@ -920,18 +918,17 @@ export function BodegaView({
               <button
                 type="button"
                 onClick={() => setFormMode("none")}
-                className="rounded-xl border border-white/12 px-3.5 py-2 text-xs text-[#9d98b4]"
+                className="rounded-xl border border-white/12 px-3.5 py-2 text-xs text-[#b5b2c9]"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={busyId === "add-inv"}
-                className={`rounded-xl font-semibold px-4 py-2 text-xs flex items-center gap-1.5 ${
-                  formMode === "buy"
+                className={`rounded-xl font-semibold px-4 py-2 text-xs flex items-center gap-1.5 ${formMode === "buy"
                     ? "bg-amber-300 text-[#010103]"
                     : "bg-[#c8c3f2] text-[#010103]"
-                }`}
+                  }`}
               >
                 {busyId === "add-inv" && (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -948,12 +945,12 @@ export function BodegaView({
       {/* Buscador y filtros */}
       <div className="flex flex-col sm:flex-row gap-2.5 sm:items-center justify-between">
         <div className="relative flex-1">
-          <Search className="w-4 h-4 text-[#9d98b4] absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#b5b2c9] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar material, proyecto o tienda..."
-            className="w-full rounded-xl border border-white/12 bg-[#0e0d14] pl-9 pr-3 py-2 text-xs text-white placeholder:text-white/35"
+            className="w-full rounded-xl border border-white/12 bg-[#222533] pl-9 pr-3 py-2 text-xs text-white placeholder:text-white/35"
           />
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -969,13 +966,12 @@ export function BodegaView({
               key={key}
               type="button"
               onClick={() => setStockFilter(key)}
-              className={`rounded-full px-3 py-1.5 text-xs font-medium border transition ${
-                stockFilter === key
+              className={`rounded-full px-3 py-1.5 text-xs font-medium border transition ${stockFilter === key
                   ? key === "por_comprar"
                     ? "bg-amber-300 text-[#010103] border-amber-300"
                     : "bg-[#c8c3f2] text-[#010103] border-[#c8c3f2]"
-                  : "bg-white/5 text-[#9d98b4] border-white/10 hover:text-white"
-              }`}
+                  : "bg-white/5 text-[#b5b2c9] border-white/14 hover:text-white"
+                }`}
             >
               {label}
             </button>
@@ -997,11 +993,11 @@ export function BodegaView({
 
           {/* Bloque A: Lista de Bodega */}
           <div className="space-y-2.5">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#9d98b4]">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#b5b2c9]">
               Para la Bodega / Reposición ({filtered.length})
             </h3>
             {filtered.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-white/15 p-5 text-center text-xs text-[#9d98b4]">
+              <div className="rounded-2xl border border-dashed border-white/15 p-5 text-center text-xs text-[#b5b2c9]">
                 No tienes compras pendientes en Bodega. Usa &quot;Anotar por
                 comprar&quot; o el ícono de carrito en cualquier material
                 agotado.
@@ -1013,11 +1009,11 @@ export function BodegaView({
 
           {/* Bloque B: Faltantes de Proyectos activos */}
           <div className="space-y-2.5">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#9d98b4]">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#b5b2c9]">
               Faltantes en Proyectos en curso ({filteredPendingProjects.length})
             </h3>
             {filteredPendingProjects.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-white/15 p-5 text-center text-xs text-[#9d98b4]">
+              <div className="rounded-2xl border border-dashed border-white/15 p-5 text-center text-xs text-[#b5b2c9]">
                 Tus proyectos en curso no tienen materiales pendientes por
                 comprar.
               </div>
@@ -1028,7 +1024,7 @@ export function BodegaView({
                 return (
                   <div
                     key={mat.id}
-                    className="rounded-2xl border border-white/10 bg-[#0e0d14] p-3.5 sm:p-4 space-y-2.5"
+                    className="rounded-2xl border border-white/14 bg-[#222533] p-3.5 sm:p-4 space-y-2.5"
                   >
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="space-y-1 min-w-0">
@@ -1036,7 +1032,7 @@ export function BodegaView({
                           <span className="text-sm font-medium text-white">
                             {mat.name}
                           </span>
-                          <span className="text-[11px] rounded-md bg-white/5 border border-white/10 px-2 py-0.5 text-[#9d98b4]">
+                          <span className="text-[11px] rounded-md bg-white/5 border border-white/14 px-2 py-0.5 text-[#b5b2c9]">
                             {mat.quantityNeeded} {mat.unit}
                           </span>
                           <button
@@ -1048,7 +1044,7 @@ export function BodegaView({
                             {mat.projectName}
                           </button>
                         </div>
-                        <div className="flex flex-wrap items-center gap-x-3 text-[11px] text-[#9d98b4]">
+                        <div className="flex flex-wrap items-center gap-x-3 text-[11px] text-[#b5b2c9]">
                           <span>
                             Est:{" "}
                             {formatMoney(
@@ -1064,7 +1060,7 @@ export function BodegaView({
                           )}
                         </div>
                         {mat.notes && (
-                          <p className="text-xs text-[#9d98b4]">{mat.notes}</p>
+                          <p className="text-xs text-[#b5b2c9]">{mat.notes}</p>
                         )}
                       </div>
 
@@ -1073,7 +1069,7 @@ export function BodegaView({
                           <p className="text-sm font-semibold text-white">
                             {formatMoney(mat.estimatedCost)}
                           </p>
-                          <p className="text-[10px] text-[#9d98b4]">
+                          <p className="text-[10px] text-[#b5b2c9]">
                             Total est.
                           </p>
                         </div>
@@ -1090,9 +1086,9 @@ export function BodegaView({
                     </div>
 
                     {isBuying && (
-                      <div className="pt-2.5 border-t border-white/10 grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      <div className="pt-2.5 border-t border-white/14 grid grid-cols-2 sm:grid-cols-3 gap-2">
                         <div>
-                          <label className="block text-[10px] text-[#9d98b4] mb-1">
+                          <label className="block text-[10px] text-[#b5b2c9] mb-1">
                             Valor unit. real ({mat.quantityNeeded} {mat.unit})
                           </label>
                           <input
@@ -1101,18 +1097,18 @@ export function BodegaView({
                             step="100"
                             value={buyUnitCost}
                             onChange={(e) => setBuyUnitCost(e.target.value)}
-                            className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-1.5 text-xs text-white"
+                            className="w-full rounded-lg border border-white/15 bg-[#151721] px-2.5 py-1.5 text-xs text-white"
                           />
                         </div>
                         <div className="col-span-1 sm:col-span-2">
-                          <label className="block text-[10px] text-[#9d98b4] mb-1">
+                          <label className="block text-[10px] text-[#b5b2c9] mb-1">
                             Dónde se compró
                           </label>
                           <input
                             value={buySupplier}
                             onChange={(e) => setBuySupplier(e.target.value)}
                             placeholder="Tienda o lugar"
-                            className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-1.5 text-xs text-white"
+                            className="w-full rounded-lg border border-white/15 bg-[#151721] px-2.5 py-1.5 text-xs text-white"
                           />
                         </div>
                         <div className="col-span-2 sm:col-span-3 flex items-center justify-between gap-2">
@@ -1128,7 +1124,7 @@ export function BodegaView({
                             <button
                               type="button"
                               onClick={() => setBuyingProjMatId(null)}
-                              className="rounded-lg border border-white/12 px-3 py-1.5 text-xs text-[#9d98b4]"
+                              className="rounded-lg border border-white/12 px-3 py-1.5 text-xs text-[#b5b2c9]"
                             >
                               Cancelar
                             </button>
@@ -1151,7 +1147,7 @@ export function BodegaView({
           </div>
         </div>
       ) : filtered.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-white/15 p-8 text-center text-xs text-[#9d98b4] space-y-1">
+        <div className="rounded-2xl border border-dashed border-white/15 p-8 text-center text-xs text-[#b5b2c9] space-y-1">
           <Package className="w-6 h-6 mx-auto text-[#c8c3f2]/60" />
           <p>
             {items.length === 0

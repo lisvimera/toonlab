@@ -522,7 +522,7 @@ export function ProjectDetail({
       )}
 
       {/* Cabecera de proyecto */}
-      <div className="rounded-2xl border border-white/12 bg-[#0e0d14] p-4 sm:p-5 space-y-3">
+      <div className="rounded-2xl border border-white/12 bg-[#222533] p-4 sm:p-5 space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <div className="flex items-center gap-2 flex-wrap">
@@ -536,17 +536,17 @@ export function ProjectDetail({
               </span>
             </div>
             {project.notes && (
-              <p className="mt-1 text-xs text-[#9d98b4] leading-relaxed">
+              <p className="mt-1 text-xs text-[#b5b2c9] leading-relaxed">
                 {project.notes}
               </p>
             )}
           </div>
 
-          <div className="text-right text-[11px] text-[#9d98b4] space-y-1">
+          <div className="text-right text-[11px] text-[#b5b2c9] space-y-1">
             <button
               type="button"
               onClick={() => setEditingProject(true)}
-              className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-[#c8c3f2] hover:bg-white/10"
+              className="inline-flex items-center gap-1 rounded-lg border border-white/14 bg-white/5 px-2.5 py-1 text-[11px] text-[#c8c3f2] hover:bg-white/10"
               title="Cambiar fecha de entrega"
             >
               {project.targetEndDate
@@ -563,28 +563,28 @@ export function ProjectDetail({
         {editingProject && (
           <form
             onSubmit={handleSaveProject}
-            className="pt-3 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-3"
+            className="pt-3 border-t border-white/14 grid grid-cols-1 sm:grid-cols-2 gap-3"
           >
             <div className="sm:col-span-2">
-              <label className="block text-[11px] text-[#9d98b4] mb-1">
+              <label className="block text-[11px] text-[#b5b2c9] mb-1">
                 Nombre del proyecto
               </label>
               <input
                 value={projName}
                 onChange={(e) => setProjName(e.target.value)}
                 required
-                className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-sm text-white"
+                className="w-full rounded-xl border border-white/15 bg-[#151721] px-3 py-2 text-sm text-white"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] text-[#9d98b4] mb-1">
+              <label className="block text-[11px] text-[#b5b2c9] mb-1">
                 Estado
               </label>
               <select
                 value={projStatus}
                 onChange={(e) => setProjStatus(e.target.value as ProjectStatus)}
-                className="w-full rounded-xl border border-white/15 bg-black/70 px-3 py-2 text-sm text-white"
+                className="w-full rounded-xl border border-white/15 bg-[#151721] px-3 py-2 text-sm text-white"
               >
                 <option value="en_curso">En curso</option>
                 <option value="finalizado">Terminado</option>
@@ -593,7 +593,7 @@ export function ProjectDetail({
             </div>
 
             <div>
-              <label className="block text-[11px] text-[#9d98b4] mb-1">
+              <label className="block text-[11px] text-[#b5b2c9] mb-1">
                 Presupuesto tope (COP)
               </label>
               <input
@@ -602,12 +602,12 @@ export function ProjectDetail({
                 step="500"
                 value={projBudget}
                 onChange={(e) => setProjBudget(e.target.value)}
-                className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-sm text-white"
+                className="w-full rounded-xl border border-white/15 bg-[#151721] px-3 py-2 text-sm text-white"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] text-[#9d98b4] mb-1">
+              <label className="block text-[11px] text-[#b5b2c9] mb-1">
                 Horas trabajadas
               </label>
               <input
@@ -616,12 +616,12 @@ export function ProjectDetail({
                 step="0.5"
                 value={projHours}
                 onChange={(e) => setProjHours(e.target.value)}
-                className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-sm text-white"
+                className="w-full rounded-xl border border-white/15 bg-[#151721] px-3 py-2 text-sm text-white"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] text-[#9d98b4] mb-1">
+              <label className="block text-[11px] text-[#b5b2c9] mb-1">
                 Valor por hora (COP)
               </label>
               <input
@@ -630,12 +630,12 @@ export function ProjectDetail({
                 step="500"
                 value={projRate}
                 onChange={(e) => setProjRate(e.target.value)}
-                className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-sm text-white"
+                className="w-full rounded-xl border border-white/15 bg-[#151721] px-3 py-2 text-sm text-white"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] text-[#9d98b4] mb-1">
+              <label className="block text-[11px] text-[#b5b2c9] mb-1">
                 Margen taller / herramientas (%)
               </label>
               <input
@@ -644,31 +644,31 @@ export function ProjectDetail({
                 step="1"
                 value={projMargin}
                 onChange={(e) => setProjMargin(e.target.value)}
-                className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-sm text-white"
+                className="w-full rounded-xl border border-white/15 bg-[#151721] px-3 py-2 text-sm text-white"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] text-[#9d98b4] mb-1">
+              <label className="block text-[11px] text-[#b5b2c9] mb-1">
                 Fecha meta entrega
               </label>
               <input
                 type="date"
                 value={projEnd}
                 onChange={(e) => setProjEnd(e.target.value)}
-                className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-sm text-white"
+                className="w-full rounded-xl border border-white/15 bg-[#151721] px-3 py-2 text-sm text-white"
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-[11px] text-[#9d98b4] mb-1">
+              <label className="block text-[11px] text-[#b5b2c9] mb-1">
                 Notas
               </label>
               <textarea
                 rows={2}
                 value={projNotes}
                 onChange={(e) => setProjNotes(e.target.value)}
-                className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-sm text-white"
+                className="w-full rounded-xl border border-white/15 bg-[#151721] px-3 py-2 text-sm text-white"
               />
             </div>
 
@@ -687,7 +687,7 @@ export function ProjectDetail({
                 <button
                   type="button"
                   onClick={() => setEditingProject(false)}
-                  className="rounded-xl border border-white/12 px-3 py-2 text-xs text-[#9d98b4]"
+                  className="rounded-xl border border-white/12 px-3 py-2 text-xs text-[#b5b2c9]"
                 >
                   Cancelar
                 </button>
@@ -723,10 +723,10 @@ export function ProjectDetail({
           return (
             <>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-                <div className="rounded-xl border border-white/10 bg-black/40 p-3">
+                <div className="rounded-xl border border-white/14 bg-[#161822] p-3">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-[11px] text-[#9d98b4]">Materiales</p>
-                    <span className="text-[11px] text-[#9d98b4]">
+                    <p className="text-[11px] text-[#b5b2c9]">Materiales</p>
+                    <span className="text-[11px] text-[#b5b2c9]">
                       {project.readyItems} / {project.totalItems} listos
                     </span>
                   </div>
@@ -739,7 +739,7 @@ export function ProjectDetail({
                       {formatMoney(project.totalActual)}
                     </span>
                     {project.targetBudget > 0 && (
-                      <span className="text-[11px] text-[#9d98b4]">
+                      <span className="text-[11px] text-[#b5b2c9]">
                         Tope {formatMoney(project.targetBudget)}
                       </span>
                     )}
@@ -771,8 +771,8 @@ export function ProjectDetail({
                   )}
                 </div>
 
-                <div className="rounded-xl border border-white/10 bg-black/40 p-3">
-                  <p className="text-[11px] text-[#9d98b4]">
+                <div className="rounded-xl border border-white/14 bg-[#161822] p-3">
+                  <p className="text-[11px] text-[#b5b2c9]">
                     Mano de obra + Margen
                   </p>
                   <div className="mt-1 flex items-baseline justify-between gap-2">
@@ -783,13 +783,13 @@ export function ProjectDetail({
                       +{Number(laborMarginPct || 0)}% taller
                     </span>
                   </div>
-                  <p className="mt-2 text-[11px] text-[#9d98b4]">
+                  <p className="mt-2 text-[11px] text-[#b5b2c9]">
                     M.O.: {formatMoney(pricing.laborCost)} · Margen:{" "}
                     {formatMoney(pricing.marginAmount)}
                   </p>
                 </div>
 
-                <div className="rounded-xl border border-emerald-400/50 bg-gradient-to-br from-emerald-500/20 via-[#111d18] to-[#0e0d14] p-3.5 shadow-[0_0_24px_rgba(16,185,129,0.14)]">
+                <div className="rounded-xl border border-emerald-400/50 bg-gradient-to-br from-emerald-500/20 via-[#1a2c25] to-[#222533] p-3.5 shadow-[0_0_24px_rgba(16,185,129,0.14)]">
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-xs font-semibold text-emerald-300">
                       Total proyecto
@@ -812,7 +812,7 @@ export function ProjectDetail({
               {/* Sección directa de Mano de obra y Margen taller */}
               <form
                 onSubmit={handleSaveLabor}
-                className="rounded-xl border border-[#c8c3f2]/25 bg-black/45 p-3.5 space-y-3"
+                className="rounded-xl border border-[#c8c3f2]/25 bg-[#161822] p-3.5 space-y-3"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
@@ -832,7 +832,7 @@ export function ProjectDetail({
                           className={`rounded-full px-2.5 py-1 text-[11px] border transition ${
                             active
                               ? "bg-[#c8c3f2] text-[#010103] border-[#c8c3f2] font-semibold"
-                              : "bg-white/5 text-[#9d98b4] border-white/10 hover:text-white"
+                              : "bg-white/5 text-[#b5b2c9] border-white/14 hover:text-white"
                           }`}
                         >
                           {preset.label} {formatMoney(preset.rate)}/h
@@ -844,7 +844,7 @@ export function ProjectDetail({
 
                 <div className="grid grid-cols-2 sm:grid-cols-6 gap-2.5 items-end">
                   <div className="col-span-1 sm:col-span-2">
-                    <label className="block text-[11px] text-[#9d98b4] mb-1">
+                    <label className="block text-[11px] text-[#b5b2c9] mb-1">
                       Horas dedicadas
                     </label>
                     <input
@@ -853,12 +853,12 @@ export function ProjectDetail({
                       step="0.5"
                       value={laborHours}
                       onChange={(e) => setLaborHours(e.target.value)}
-                      className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-sm text-white"
+                      className="w-full rounded-xl border border-white/15 bg-[#151721] px-3 py-2 text-sm text-white"
                     />
                   </div>
 
                   <div className="col-span-1 sm:col-span-2">
-                    <label className="block text-[11px] text-[#9d98b4] mb-1">
+                    <label className="block text-[11px] text-[#b5b2c9] mb-1">
                       Valor por hora (COP)
                     </label>
                     <input
@@ -867,13 +867,13 @@ export function ProjectDetail({
                       step="500"
                       value={laborRate}
                       onChange={(e) => setLaborRate(e.target.value)}
-                      className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-sm text-white"
+                      className="w-full rounded-xl border border-white/15 bg-[#151721] px-3 py-2 text-sm text-white"
                     />
                   </div>
 
                   <div className="col-span-2 sm:col-span-2">
                     <div className="flex items-center justify-between mb-1">
-                      <label className="text-[11px] text-[#9d98b4]">
+                      <label className="text-[11px] text-[#b5b2c9]">
                         Margen taller (%)
                       </label>
                       <div className="flex gap-1">
@@ -885,7 +885,7 @@ export function ProjectDetail({
                             className={`rounded px-1.5 py-0.5 text-[10px] border transition ${
                               Number(laborMarginPct || 0) === pct
                                 ? "bg-[#c8c3f2] text-[#010103] border-[#c8c3f2] font-semibold"
-                                : "bg-white/5 text-[#9d98b4] border-white/10 hover:text-white"
+                                : "bg-white/5 text-[#b5b2c9] border-white/14 hover:text-white"
                             }`}
                           >
                             {pct}%
@@ -899,13 +899,13 @@ export function ProjectDetail({
                       step="1"
                       value={laborMarginPct}
                       onChange={(e) => setLaborMarginPct(e.target.value)}
-                      className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-sm text-white"
+                      className="w-full rounded-xl border border-white/15 bg-[#151721] px-3 py-2 text-sm text-white"
                     />
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/8 text-xs">
-                  <span className="text-[#9d98b4]">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/12 text-xs">
+                  <span className="text-[#b5b2c9]">
                     {Number(laborHours || 0)} h ×{" "}
                     {formatMoney(Number(laborRate || 0))} ={" "}
                     <strong className="text-white">
@@ -954,7 +954,7 @@ export function ProjectDetail({
               className={`rounded-full px-3 py-1.5 text-xs font-medium border transition ${
                 filterStatus === key
                   ? "bg-[#c8c3f2] text-[#010103] border-[#c8c3f2]"
-                  : "bg-white/5 text-[#9d98b4] border-white/10 hover:text-white"
+                  : "bg-white/5 text-[#b5b2c9] border-white/14 hover:text-white"
               }`}
             >
               {label}
@@ -990,20 +990,20 @@ export function ProjectDetail({
 
       {/* Checklist de materiales olvidados */}
       {showChecklist && (
-        <div className="rounded-2xl border border-[#c8c3f2]/30 bg-[#12101c] p-4 space-y-3">
+        <div className="rounded-2xl border border-[#c8c3f2]/30 bg-[#26293a] p-4 space-y-3">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-sm font-semibold text-white">
                 Materiales frecuentes que suelen olvidarse
               </h3>
-              <p className="text-xs text-[#9d98b4]">
+              <p className="text-xs text-[#b5b2c9]">
                 Toca uno para agregarlo como &quot;Por comprar&quot; al proyecto.
               </p>
             </div>
             <button
               type="button"
               onClick={() => setShowChecklist(false)}
-              className="text-xs text-[#9d98b4] hover:text-white"
+              className="text-xs text-[#b5b2c9] hover:text-white"
             >
               Cerrar
             </button>
@@ -1021,13 +1021,13 @@ export function ProjectDetail({
                   type="button"
                   disabled={alreadyAdded || isBusy}
                   onClick={() => handleAddChecklistItem(item)}
-                  className="text-left rounded-xl border border-white/10 bg-black/40 p-3 hover:border-[#c8c3f2]/40 disabled:opacity-45 transition flex items-center justify-between gap-2"
+                  className="text-left rounded-xl border border-white/14 bg-[#161822] p-3 hover:border-[#c8c3f2]/40 disabled:opacity-45 transition flex items-center justify-between gap-2"
                 >
                   <div>
                     <p className="text-xs font-medium text-white">
                       {item.name}
                     </p>
-                    <p className="text-[11px] text-[#9d98b4]">
+                    <p className="text-[11px] text-[#b5b2c9]">
                       {item.category} · {item.notes}
                     </p>
                   </div>
@@ -1045,7 +1045,7 @@ export function ProjectDetail({
       {showAddForm && (
         <form
           onSubmit={handleAddMaterial}
-          className="rounded-2xl border border-white/15 bg-[#0e0d14] p-4 grid grid-cols-2 sm:grid-cols-6 gap-3"
+          className="rounded-2xl border border-white/15 bg-[#222533] p-4 grid grid-cols-2 sm:grid-cols-6 gap-3"
         >
           {inventory.length > 0 && (
             <div className="col-span-2 sm:col-span-6 rounded-xl border border-[#c8c3f2]/25 bg-[#c8c3f2]/5 p-3 space-y-2">
@@ -1056,7 +1056,7 @@ export function ProjectDetail({
               <select
                 value={selectedInvId}
                 onChange={(e) => handleSelectInventory(e.target.value)}
-                className="w-full rounded-xl border border-white/15 bg-black/70 px-3 py-2 text-xs text-white"
+                className="w-full rounded-xl border border-white/15 bg-[#151721] px-3 py-2 text-xs text-white"
               >
                 <option value="">Escribir material nuevo manualmente...</option>
                 {inventory.map((inv) => (
@@ -1086,7 +1086,7 @@ export function ProjectDetail({
           )}
 
           <div className="col-span-2 sm:col-span-3">
-            <label className="block text-[11px] text-[#9d98b4] mb-1">
+            <label className="block text-[11px] text-[#b5b2c9] mb-1">
               Material *
             </label>
             <input
@@ -1094,12 +1094,12 @@ export function ProjectDetail({
               onChange={(e) => setMatName(e.target.value)}
               placeholder="Ej. Moño, cúpula, luces, porcelanicrón"
               required
-              className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2.5 text-sm text-white"
+              className="w-full rounded-xl border border-white/15 bg-[#151721] px-3 py-2.5 text-sm text-white"
             />
           </div>
 
           <div className="col-span-2 sm:col-span-3">
-            <label className="block text-[11px] text-[#9d98b4] mb-1">
+            <label className="block text-[11px] text-[#b5b2c9] mb-1">
               Categoría
             </label>
             <select
@@ -1107,7 +1107,7 @@ export function ProjectDetail({
               onChange={(e) =>
                 setMatCategory(e.target.value as MaterialCategory)
               }
-              className="w-full rounded-xl border border-white/15 bg-black/70 px-3 py-2.5 text-sm text-white"
+              className="w-full rounded-xl border border-white/15 bg-[#151721] px-3 py-2.5 text-sm text-white"
             >
               {MATERIAL_CATEGORIES.map((cat) => (
                 <option key={cat} value={cat}>
@@ -1118,7 +1118,7 @@ export function ProjectDetail({
           </div>
 
           <div className="col-span-1 sm:col-span-1">
-            <label className="block text-[11px] text-[#9d98b4] mb-1">
+            <label className="block text-[11px] text-[#b5b2c9] mb-1">
               Cantidad
             </label>
             <input
@@ -1127,30 +1127,30 @@ export function ProjectDetail({
               step="0.01"
               value={matQty}
               onChange={(e) => setMatQty(e.target.value)}
-              className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2.5 text-sm text-white"
+              className="w-full rounded-xl border border-white/15 bg-[#151721] px-3 py-2.5 text-sm text-white"
             />
           </div>
 
           <div className="col-span-1 sm:col-span-1">
-            <label className="block text-[11px] text-[#9d98b4] mb-1">
+            <label className="block text-[11px] text-[#b5b2c9] mb-1">
               Unidad
             </label>
             <input
               value={matUnit}
               onChange={(e) => setMatUnit(e.target.value)}
               placeholder="und / g / ml"
-              className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2.5 text-sm text-white"
+              className="w-full rounded-xl border border-white/15 bg-[#151721] px-3 py-2.5 text-sm text-white"
             />
           </div>
 
           <div className="col-span-2 sm:col-span-2">
-            <label className="block text-[11px] text-[#9d98b4] mb-1">
+            <label className="block text-[11px] text-[#b5b2c9] mb-1">
               Estado
             </label>
             <select
               value={matStatus}
               onChange={(e) => setMatStatus(e.target.value as MaterialStatus)}
-              className="w-full rounded-xl border border-white/15 bg-black/70 px-3 py-2.5 text-sm text-white"
+              className="w-full rounded-xl border border-white/15 bg-[#151721] px-3 py-2.5 text-sm text-white"
             >
               <option value="por_comprar">Por comprar</option>
               <option value="en_taller">Ya tengo en taller</option>
@@ -1159,7 +1159,7 @@ export function ProjectDetail({
           </div>
 
           <div className="col-span-1 sm:col-span-1">
-            <label className="block text-[11px] text-[#9d98b4] mb-1">
+            <label className="block text-[11px] text-[#b5b2c9] mb-1">
               Unit. estimado
             </label>
             <input
@@ -1169,12 +1169,12 @@ export function ProjectDetail({
               value={matUnitEstCost}
               onChange={(e) => setMatUnitEstCost(e.target.value)}
               placeholder="0"
-              className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2.5 text-sm text-white"
+              className="w-full rounded-xl border border-white/15 bg-[#151721] px-3 py-2.5 text-sm text-white"
             />
           </div>
 
           <div className="col-span-1 sm:col-span-1">
-            <label className="block text-[11px] text-[#9d98b4] mb-1">
+            <label className="block text-[11px] text-[#b5b2c9] mb-1">
               Unit. real
             </label>
             <input
@@ -1184,37 +1184,37 @@ export function ProjectDetail({
               value={matUnitActCost}
               onChange={(e) => setMatUnitActCost(e.target.value)}
               placeholder="0"
-              className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2.5 text-sm text-white"
+              className="w-full rounded-xl border border-white/15 bg-[#151721] px-3 py-2.5 text-sm text-white"
             />
           </div>
 
           <div className="col-span-2 sm:col-span-3">
-            <label className="block text-[11px] text-[#9d98b4] mb-1">
+            <label className="block text-[11px] text-[#b5b2c9] mb-1">
               Dónde se compró (tienda / lugar)
             </label>
             <input
               value={matSupplier}
               onChange={(e) => setMatSupplier(e.target.value)}
               placeholder="Ej. Centro, Panamericana..."
-              className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-sm text-white"
+              className="w-full rounded-xl border border-white/15 bg-[#151721] px-3 py-2 text-sm text-white"
             />
           </div>
 
           <div className="col-span-2 sm:col-span-3">
-            <label className="block text-[11px] text-[#9d98b4] mb-1">
+            <label className="block text-[11px] text-[#b5b2c9] mb-1">
               Notas (marca o detalle)
             </label>
             <input
               value={matNotes}
               onChange={(e) => setMatNotes(e.target.value)}
               placeholder="Opcional"
-              className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-sm text-white"
+              className="w-full rounded-xl border border-white/15 bg-[#151721] px-3 py-2 text-sm text-white"
             />
           </div>
 
           {!selectedInvId && (
-            <div className="col-span-2 sm:col-span-6 rounded-xl border border-white/10 bg-black/30 p-2.5 flex flex-wrap items-center justify-between gap-2">
-              <label className="flex items-center gap-2 text-xs text-[#9d98b4] cursor-pointer">
+            <div className="col-span-2 sm:col-span-6 rounded-xl border border-white/14 bg-[#161822]/80 p-2.5 flex flex-wrap items-center justify-between gap-2">
+              <label className="flex items-center gap-2 text-xs text-[#b5b2c9] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={saveToInv}
@@ -1225,7 +1225,7 @@ export function ProjectDetail({
               </label>
               {saveToInv && (
                 <div className="flex items-center gap-2">
-                  <span className="text-[11px] text-[#9d98b4]">
+                  <span className="text-[11px] text-[#b5b2c9]">
                     Sobran en bodega:
                   </span>
                   <input
@@ -1234,7 +1234,7 @@ export function ProjectDetail({
                     step="0.01"
                     value={invStockToSave}
                     onChange={(e) => setInvStockToSave(e.target.value)}
-                    className="w-20 rounded-lg border border-white/15 bg-black/60 px-2 py-1 text-xs text-white"
+                    className="w-20 rounded-lg border border-white/15 bg-[#151721] px-2 py-1 text-xs text-white"
                   />
                 </div>
               )}
@@ -1248,7 +1248,7 @@ export function ProjectDetail({
               {addQtyNum} {matUnit || "und"} ×{" "}
               {formatMoney(Number(matUnitActCost || 0))})
             </span>
-            <span className="text-[#9d98b4]">
+            <span className="text-[#b5b2c9]">
               Total estimado: {formatMoney(addEstTotalPreview)}
             </span>
           </div>
@@ -1260,7 +1260,7 @@ export function ProjectDetail({
                 resetAddForm();
                 setShowAddForm(false);
               }}
-              className="rounded-xl border border-white/12 px-3.5 py-2 text-xs text-[#9d98b4]"
+              className="rounded-xl border border-white/12 px-3.5 py-2 text-xs text-[#b5b2c9]"
             >
               Cancelar
             </button>
@@ -1281,7 +1281,7 @@ export function ProjectDetail({
       {/* Lista de materiales */}
       <div className="space-y-2.5">
         {filteredMaterials.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-white/15 p-8 text-center text-xs text-[#9d98b4]">
+          <div className="rounded-2xl border border-dashed border-white/15 p-8 text-center text-xs text-[#b5b2c9]">
             No hay materiales en esta vista. Usa &quot;Agregar material&quot; o
             el &quot;Checklist ocultos&quot;.
           </div>
@@ -1298,7 +1298,7 @@ export function ProjectDetail({
             return (
               <div
                 key={mat.id}
-                className="rounded-2xl border border-white/10 bg-[#0e0d14] p-3.5 sm:p-4 space-y-2.5"
+                className="rounded-2xl border border-white/14 bg-[#222533] p-3.5 sm:p-4 space-y-2.5"
               >
                 {!isEditing ? (
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -1307,14 +1307,14 @@ export function ProjectDetail({
                         <span className="text-sm font-medium text-white">
                           {mat.name}
                         </span>
-                        <span className="text-[11px] rounded-md bg-white/5 border border-white/10 px-2 py-0.5 text-[#9d98b4]">
+                        <span className="text-[11px] rounded-md bg-white/5 border border-white/14 px-2 py-0.5 text-[#b5b2c9]">
                           {mat.quantityNeeded} {mat.unit}
                         </span>
-                        <span className="text-[11px] text-[#9d98b4]">
+                        <span className="text-[11px] text-[#b5b2c9]">
                           · {mat.category}
                         </span>
                       </div>
-                      <p className="text-[11px] text-[#9d98b4]">
+                      <p className="text-[11px] text-[#b5b2c9]">
                         {mat.quantityNeeded} {mat.unit} ×{" "}
                         {formatMoney(activeUnit)} c/u
                         {mat.supplier && (
@@ -1325,7 +1325,7 @@ export function ProjectDetail({
                         )}
                       </p>
                       {mat.notes && (
-                        <p className="text-xs text-[#9d98b4]">{mat.notes}</p>
+                        <p className="text-xs text-[#b5b2c9]">{mat.notes}</p>
                       )}
                       {mat.purchasedAt && mat.status === "comprado" && (
                         <p className="text-[11px] text-emerald-300/70">
@@ -1339,7 +1339,7 @@ export function ProjectDetail({
                         <p className="text-sm font-semibold text-white">
                           {formatMoney(mat.actualCost)}
                         </p>
-                        <p className="text-[11px] text-[#9d98b4]">
+                        <p className="text-[11px] text-[#b5b2c9]">
                           Est: {formatMoney(mat.estimatedCost)}
                         </p>
                       </div>
@@ -1367,7 +1367,7 @@ export function ProjectDetail({
                         type="button"
                         onClick={() => startEditMaterial(mat)}
                         aria-label={`Editar ${mat.name}`}
-                        className="p-2 rounded-lg border border-white/10 text-[#9d98b4] hover:text-white hover:bg-white/5"
+                        className="p-2 rounded-lg border border-white/14 text-[#b5b2c9] hover:text-white hover:bg-white/5"
                       >
                         <Edit3 className="w-3.5 h-3.5" />
                       </button>
@@ -1376,7 +1376,7 @@ export function ProjectDetail({
                         disabled={isBusy}
                         onClick={() => handleDeleteMaterial(mat)}
                         aria-label={`Eliminar ${mat.name}`}
-                        className="p-2 rounded-lg border border-white/10 text-rose-300/80 hover:text-rose-200 hover:bg-rose-500/10"
+                        className="p-2 rounded-lg border border-white/14 text-rose-300/80 hover:text-rose-200 hover:bg-rose-500/10"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -1385,17 +1385,17 @@ export function ProjectDetail({
                 ) : (
                   <div className="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
                     <div className="col-span-2 sm:col-span-3">
-                      <label className="block text-[10px] text-[#9d98b4] mb-1">
+                      <label className="block text-[10px] text-[#b5b2c9] mb-1">
                         Nombre
                       </label>
                       <input
                         value={editMatName}
                         onChange={(e) => setEditMatName(e.target.value)}
-                        className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-2 text-xs text-white"
+                        className="w-full rounded-lg border border-white/15 bg-[#151721] px-2.5 py-2 text-xs text-white"
                       />
                     </div>
                     <div className="col-span-2 sm:col-span-3">
-                      <label className="block text-[10px] text-[#9d98b4] mb-1">
+                      <label className="block text-[10px] text-[#b5b2c9] mb-1">
                         Categoría
                       </label>
                       <select
@@ -1403,7 +1403,7 @@ export function ProjectDetail({
                         onChange={(e) =>
                           setEditMatCategory(e.target.value as MaterialCategory)
                         }
-                        className="w-full rounded-lg border border-white/15 bg-black/70 px-2.5 py-2 text-xs text-white"
+                        className="w-full rounded-lg border border-white/15 bg-[#151721] px-2.5 py-2 text-xs text-white"
                       >
                         {MATERIAL_CATEGORIES.map((cat) => (
                           <option key={cat} value={cat}>
@@ -1413,7 +1413,7 @@ export function ProjectDetail({
                       </select>
                     </div>
                     <div>
-                      <label className="block text-[10px] text-[#9d98b4] mb-1">
+                      <label className="block text-[10px] text-[#b5b2c9] mb-1">
                         Cantidad
                       </label>
                       <input
@@ -1422,21 +1422,21 @@ export function ProjectDetail({
                         step="0.01"
                         value={editMatQty}
                         onChange={(e) => setEditMatQty(e.target.value)}
-                        className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-2 text-xs text-white"
+                        className="w-full rounded-lg border border-white/15 bg-[#151721] px-2.5 py-2 text-xs text-white"
                       />
                     </div>
                     <div>
-                      <label className="block text-[10px] text-[#9d98b4] mb-1">
+                      <label className="block text-[10px] text-[#b5b2c9] mb-1">
                         Unidad
                       </label>
                       <input
                         value={editMatUnit}
                         onChange={(e) => setEditMatUnit(e.target.value)}
-                        className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-2 text-xs text-white"
+                        className="w-full rounded-lg border border-white/15 bg-[#151721] px-2.5 py-2 text-xs text-white"
                       />
                     </div>
                     <div className="col-span-1 sm:col-span-2">
-                      <label className="block text-[10px] text-[#9d98b4] mb-1">
+                      <label className="block text-[10px] text-[#b5b2c9] mb-1">
                         Valor unit. estimado
                       </label>
                       <input
@@ -1445,11 +1445,11 @@ export function ProjectDetail({
                         step="100"
                         value={editMatUnitEst}
                         onChange={(e) => setEditMatUnitEst(e.target.value)}
-                        className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-2 text-xs text-white"
+                        className="w-full rounded-lg border border-white/15 bg-[#151721] px-2.5 py-2 text-xs text-white"
                       />
                     </div>
                     <div className="col-span-1 sm:col-span-2">
-                      <label className="block text-[10px] text-[#9d98b4] mb-1">
+                      <label className="block text-[10px] text-[#b5b2c9] mb-1">
                         Valor unit. real
                       </label>
                       <input
@@ -1458,27 +1458,27 @@ export function ProjectDetail({
                         step="100"
                         value={editMatUnitAct}
                         onChange={(e) => setEditMatUnitAct(e.target.value)}
-                        className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-2 text-xs text-white"
+                        className="w-full rounded-lg border border-white/15 bg-[#151721] px-2.5 py-2 text-xs text-white"
                       />
                     </div>
                     <div className="col-span-2 sm:col-span-3">
-                      <label className="block text-[10px] text-[#9d98b4] mb-1">
+                      <label className="block text-[10px] text-[#b5b2c9] mb-1">
                         Dónde se compró
                       </label>
                       <input
                         value={editMatSupplier}
                         onChange={(e) => setEditMatSupplier(e.target.value)}
-                        className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-2 text-xs text-white"
+                        className="w-full rounded-lg border border-white/15 bg-[#151721] px-2.5 py-2 text-xs text-white"
                       />
                     </div>
                     <div className="col-span-2 sm:col-span-3">
-                      <label className="block text-[10px] text-[#9d98b4] mb-1">
+                      <label className="block text-[10px] text-[#b5b2c9] mb-1">
                         Notas
                       </label>
                       <input
                         value={editMatNotes}
                         onChange={(e) => setEditMatNotes(e.target.value)}
-                        className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-2 text-xs text-white"
+                        className="w-full rounded-lg border border-white/15 bg-[#151721] px-2.5 py-2 text-xs text-white"
                       />
                     </div>
                     <div className="col-span-2 sm:col-span-6 rounded-lg border border-[#c8c3f2]/20 bg-[#c8c3f2]/5 px-2.5 py-1.5 flex flex-wrap justify-between text-[11px]">
@@ -1488,7 +1488,7 @@ export function ProjectDetail({
                         {editQtyNum} ×{" "}
                         {formatMoney(Number(editMatUnitAct || 0))})
                       </span>
-                      <span className="text-[#9d98b4]">
+                      <span className="text-[#b5b2c9]">
                         Total est.: {formatMoney(editEstTotalPreview)}
                       </span>
                     </div>
@@ -1496,7 +1496,7 @@ export function ProjectDetail({
                       <button
                         type="button"
                         onClick={() => setEditingMaterialId(null)}
-                        className="rounded-lg border border-white/12 px-3 py-1.5 text-xs text-[#9d98b4]"
+                        className="rounded-lg border border-white/12 px-3 py-1.5 text-xs text-[#b5b2c9]"
                       >
                         Cancelar
                       </button>
@@ -1517,7 +1517,7 @@ export function ProjectDetail({
         )}
       </div>
 
-      <p className="text-[11px] text-[#9d98b4] flex items-center gap-1.5 pt-1">
+      <p className="text-[11px] text-[#b5b2c9] flex items-center gap-1.5 pt-1">
         <ClipboardList className="w-3.5 h-3.5 shrink-0" />
         Toca el botón de estado de cualquier material para alternar entre Por
         comprar, En taller y Comprado.
