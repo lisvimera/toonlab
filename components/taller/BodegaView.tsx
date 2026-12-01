@@ -3,7 +3,6 @@
 import { useState } from "react";
 import {
   CheckCircle2,
-  Download,
   Edit3,
   Loader2,
   MapPin,
@@ -574,13 +573,6 @@ export function BodegaView({ items, onReload }: BodegaViewProps) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-          <a
-            href="/api/taller/export?format=inventory-csv"
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/12 bg-white/5 px-3 py-2.5 text-xs text-white hover:bg-white/10"
-          >
-            <Download className="w-3.5 h-3.5" />
-            CSV
-          </a>
           <button
             type="button"
             onClick={() => openForm("buy")}

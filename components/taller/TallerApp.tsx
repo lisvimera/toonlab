@@ -265,7 +265,7 @@ export function TallerApp() {
       <header className="sticky top-0 z-20">
         {/* Barra superior negra con LNA centrado igual a la portada */}
         <div className="bg-black border-b border-white/10">
-          <div className="max-w-4xl mx-auto px-4 h-[56px] sm:h-[68px] grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+          <div className="max-w-4xl mx-auto px-4 h-[50px] sm:h-[70px] grid grid-cols-[1fr_auto_1fr] items-center gap-2">
             <div className="min-w-0" />
 
             <div className="flex items-center justify-center">
@@ -275,7 +275,7 @@ export function TallerApp() {
                 xmlns="http://www.w3.org/2000/svg"
                 role="img"
                 aria-label="LNA Artes Plásticas"
-                className="w-[104px] sm:w-[128px] h-auto"
+                className="w-[112px] h-[42px] sm:w-[128px] sm:h-[48px]"
               >
                 <text
                   x="130"
@@ -305,7 +305,16 @@ export function TallerApp() {
 
             <div className="flex items-center justify-end gap-1.5 sm:gap-2">
               <a
-                href="/api/taller/export?format=csv"
+                href={
+                  activeTab === "bodega"
+                    ? "/api/taller/export?format=inventory-csv"
+                    : "/api/taller/export?format=csv"
+                }
+                title={
+                  activeTab === "bodega"
+                    ? "Exportar bodega a CSV"
+                    : "Exportar proyectos a CSV"
+                }
                 className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-white hover:bg-white/10"
               >
                 <Download className="w-3.5 h-3.5" />
