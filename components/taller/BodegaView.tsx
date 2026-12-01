@@ -42,7 +42,7 @@ export function BodegaView({
   >("todos");
   const [formMode, setFormMode] = useState<"none" | "stock" | "buy">("none");
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [buyingProjMatId, setBuyingProjMatId] = useState<string | null>(null);
+  const [editingProjMatId, setEditingProjMatId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -96,7 +96,7 @@ export function BodegaView({
     itemCategory: string
   ) => {
     if (!query) return true;
-    return (
+  return (
       itemName.toLowerCase().includes(query) ||
       itemSupplier.toLowerCase().includes(query) ||
       itemCategory.toLowerCase().includes(query)
@@ -234,8 +234,35 @@ export function BodegaView({
     }
   };
 
-  const startConfirmProjectPurchase = (mat: PendingProjectMaterial) => {
-    setBuyingProjMatId(mat.id);
+  const handleSetProjectMaterialInStock = async (
+    mat: PendingProjectMaterial
+  ) => {
+    setBusyId(mat.id);
+    setError(null);
+    try {
+      const nextUnitActual =
+        mat.unitActualCost > 0 ? mat.unitActualCost : mat.unitEstimatedCost;
+      const res = await fetch(`/api/taller/materials/${mat.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          status: "comprado",
+          unitActualCost: nextUnitActual,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "No se pudo actualizar.");
+      await onReload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error marcando comprado.");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const startEditProjectMaterial = (mat: PendingProjectMaterial) => {
+    setEditingId(null);
+    setEditingProjMatId(mat.id);
     setBuyQty(String(mat.quantityNeeded));
     setBuyUnitCost(
       String(
@@ -245,7 +272,7 @@ export function BodegaView({
     setBuySupplier(mat.supplier);
   };
 
-  const handleConfirmProjectPurchase = async (mat: PendingProjectMaterial) => {
+  const handleSaveProjectMaterial = async (mat: PendingProjectMaterial) => {
     setBusyId(mat.id);
     setError(null);
     try {
@@ -253,17 +280,17 @@ export function BodegaView({
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          status: "comprado",
+          unitEstimatedCost: Number(buyUnitCost || 0),
           unitActualCost: Number(buyUnitCost || 0),
           supplier: buySupplier,
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "No se pudo actualizar.");
-      setBuyingProjMatId(null);
+      if (!res.ok) throw new Error(data.error ?? "No se pudo guardar.");
+      setEditingProjMatId(null);
       await onReload();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error marcando comprado.");
+      setError(err instanceof Error ? err.message : "Error guardando material.");
     } finally {
       setBusyId(null);
     }
@@ -341,7 +368,8 @@ export function BodegaView({
     const isInStockActive = item.quantityAvailable > 0 && item.neededToBuy <= 0;
     const isToBuyActive = item.neededToBuy > 0;
 
-    return (
+
+  return (
       <div
         key={item.id}
         className="rounded-2xl border border-white/14 bg-[#222533] p-3.5 sm:p-4 space-y-2.5"
@@ -356,12 +384,12 @@ export function BodegaView({
                   </span>
                   <span
                     className={`text-[11px] rounded-full border px-2.5 py-0.5 font-medium ${outOfStock
-                        ? "bg-rose-500/15 text-rose-300 border-rose-400/30"
+                        ? "bg-white/5 text-[#b5b2c9] border-white/14"
                         : "bg-emerald-500/15 text-emerald-300 border-emerald-400/30"
                       }`}
                   >
                     {outOfStock
-                      ? "Agotado (0)"
+                      ? `0 ${item.unit}`
                       : `${item.quantityAvailable} ${item.unit} disp.`}
                   </span>
                   {item.neededToBuy > 0 && (
@@ -615,12 +643,156 @@ export function BodegaView({
     );
   };
 
+  const renderPendingProjectCard = (mat: PendingProjectMaterial) => {
+    const isEditingProjMat = editingProjMatId === mat.id;
+    const isBusy = busyId === mat.id;
+    const unitCostShown =
+      mat.unitActualCost > 0 ? mat.unitActualCost : mat.unitEstimatedCost;
+
+    return (
+      <div
+        key={mat.id}
+        className="rounded-2xl border border-white/14 bg-[#222533] p-3.5 sm:p-4 space-y-2.5"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-1 min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-sm font-medium text-white">{mat.name}</span>
+              <span className="text-[11px] rounded-full border border-white/14 bg-white/5 px-2.5 py-0.5 font-medium text-[#b5b2c9]">
+                {mat.quantityNeeded} {mat.unit}
+              </span>
+              <button
+                type="button"
+                onClick={() => onOpenProject(mat.projectId)}
+                className="inline-flex items-center gap-1 text-[11px] rounded-full bg-[#c8c3f2]/15 border border-[#c8c3f2]/30 px-2.5 py-0.5 text-[#c8c3f2] hover:bg-[#c8c3f2]/25"
+              >
+                <FolderKanban className="w-3 h-3" />
+                {mat.projectName}
+              </button>
+              <span className="text-[11px] text-[#b5b2c9]">
+                · {mat.category}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#b5b2c9]">
+              {mat.supplier && (
+                <span className="inline-flex items-center gap-1 text-[#c8c3f2]">
+                  <MapPin className="w-3 h-3" />
+                  {mat.supplier}
+                </span>
+              )}
+            </div>
+            {mat.notes && (
+              <p className="text-xs text-[#b5b2c9]">{mat.notes}</p>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 shrink-0">
+            <div className="text-left sm:text-right mr-1">
+              <p className="text-sm font-semibold text-white">
+                {formatMoney(unitCostShown)}{" "}
+                <span className="text-[11px] font-normal text-[#b5b2c9]">
+                  c/u
+                </span>
+              </p>
+              <p className="text-[11px] text-[#b5b2c9]">
+                Total est: {formatMoney(mat.estimatedCost)}
+              </p>
+            </div>
+
+            <div className="inline-flex items-center rounded-xl border border-white/14 bg-[#161822] p-0.5 gap-0.5">
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={() => void handleSetProjectMaterialInStock(mat)}
+                className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#b5b2c9] hover:text-white border border-transparent transition"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                En stock
+              </button>
+              <button
+                type="button"
+                disabled
+                className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium bg-amber-500/25 text-amber-200 border border-amber-400/40"
+              >
+                <ShoppingCart className="w-3.5 h-3.5" />
+                Por comprar
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => startEditProjectMaterial(mat)}
+              aria-label={`Editar ${mat.name}`}
+              className="p-2 rounded-lg border border-white/14 text-[#b5b2c9] hover:text-white hover:bg-white/5"
+            >
+              <Edit3 className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+
+        {isEditingProjMat && (
+          <div className="pt-2.5 border-t border-white/14 grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <div>
+              <label className="block text-[10px] text-[#b5b2c9] mb-1">
+                Valor unitario ({mat.quantityNeeded} {mat.unit})
+              </label>
+              <input
+                type="number"
+                min="0"
+                step="100"
+                value={buyUnitCost}
+                onChange={(e) => setBuyUnitCost(e.target.value)}
+                className="w-full rounded-lg border border-white/15 bg-[#151721] px-2.5 py-1.5 text-xs text-white"
+              />
+            </div>
+            <div className="col-span-1 sm:col-span-2">
+              <label className="block text-[10px] text-[#b5b2c9] mb-1">
+                Dónde se compró
+              </label>
+              <input
+                value={buySupplier}
+                onChange={(e) => setBuySupplier(e.target.value)}
+                placeholder="Tienda o lugar"
+                className="w-full rounded-lg border border-white/15 bg-[#151721] px-2.5 py-1.5 text-xs text-white"
+              />
+            </div>
+            <div className="col-span-2 sm:col-span-3 flex items-center justify-between gap-2">
+              <span className="text-[11px] text-[#c8c3f2]">
+                Total:{" "}
+                {formatMoney(
+                  Math.round(Number(buyQty || 1) * Number(buyUnitCost || 0))
+                )}
+              </span>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingProjMatId(null)}
+                  className="rounded-lg border border-white/12 px-3 py-1.5 text-xs text-[#b5b2c9]"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  disabled={isBusy}
+                  onClick={() => void handleSaveProjectMaterial(mat)}
+                  className="rounded-lg bg-[#c8c3f2] text-[#010103] font-semibold px-3.5 py-1.5 text-xs"
+                >
+                  {isBusy ? "Guardando..." : "Guardar"}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold text-white">
-            Bodega del taller
+            Bodega
           </h2>
           <p className="text-xs text-[#b5b2c9]">
             Controla qué tienes, dónde lo compraste y qué te hace falta por
@@ -903,182 +1075,45 @@ export function BodegaView({
 
       {/* Vista unificada "Por comprar" */}
       {stockFilter === "por_comprar" ? (
-        <div className="space-y-4">
+        <div className="space-y-3">
           <div className="rounded-xl border border-amber-400/25 bg-amber-500/10 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="text-amber-200 font-medium">
-              Lista unificada de compras ({totalToBuyCount} ítems)
+              Lista unificada por comprar ({filtered.length + filteredPendingProjects.length} ítems)
             </span>
             <span className="text-white font-semibold">
               Estimado total: {formatMoney(totalEstimatedShopping)}
             </span>
           </div>
 
-          {/* Bloque A: Lista de Bodega */}
-          <div className="space-y-2.5">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#b5b2c9]">
-              Para la Bodega / Reposición ({filtered.length})
-            </h3>
-            {filtered.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-white/15 p-5 text-center text-xs text-[#b5b2c9]">
-                No tienes compras pendientes en Bodega. Usa &quot;Anotar por
-                comprar&quot; o el botón &quot;Por comprar&quot; en cualquier
-                material.
-              </div>
-            ) : (
-              filtered.map(renderInventoryCard)
-            )}
-          </div>
+          {filtered.length === 0 && filteredPendingProjects.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-white/15 p-6 text-center text-xs text-[#b5b2c9]">
+              No tienes materiales pendientes por comprar. Usa &quot;Anotar por
+              comprar&quot; o marca &quot;Por comprar&quot; en cualquier material.
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {filtered.map(renderInventoryCard)}
 
-          {/* Bloque B: Faltantes de Proyectos activos */}
-          <div className="space-y-2.5">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#b5b2c9]">
-              Faltantes en Proyectos en curso ({filteredPendingProjects.length})
-            </h3>
-            {filteredPendingProjects.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-white/15 p-5 text-center text-xs text-[#b5b2c9]">
-                Tus proyectos en curso no tienen materiales pendientes por
-                comprar.
-              </div>
-            ) : (
-              filteredPendingProjects.map((mat) => {
-                const isBuying = buyingProjMatId === mat.id;
-                const isBusy = busyId === mat.id;
-                return (
-                  <div
-                    key={mat.id}
-                    className="rounded-2xl border border-white/14 bg-[#222533] p-3.5 sm:p-4 space-y-2.5"
-                  >
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div className="space-y-1 min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-sm font-medium text-white">
-                            {mat.name}
-                          </span>
-                          <span className="text-[11px] rounded-md bg-white/5 border border-white/14 px-2 py-0.5 text-[#b5b2c9]">
-                            {mat.quantityNeeded} {mat.unit}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => onOpenProject(mat.projectId)}
-                            className="inline-flex items-center gap-1 text-[11px] rounded-full bg-[#c8c3f2]/15 border border-[#c8c3f2]/30 px-2.5 py-0.5 text-[#c8c3f2] hover:bg-[#c8c3f2]/25"
-                          >
-                            <FolderKanban className="w-3 h-3" />
-                            {mat.projectName}
-                          </button>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-x-3 text-[11px] text-[#b5b2c9]">
-                          <span>
-                            Est:{" "}
-                            {formatMoney(
-                              mat.unitEstimatedCost
-                            )}{" "}
-                            c/u
-                          </span>
-                          {mat.supplier && (
-                            <span className="inline-flex items-center gap-1 text-[#c8c3f2]">
-                              <MapPin className="w-3 h-3" />
-                              {mat.supplier}
-                            </span>
-                          )}
-                        </div>
-                        {mat.notes && (
-                          <p className="text-xs text-[#b5b2c9]">{mat.notes}</p>
-                        )}
-                      </div>
-
-                      <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
-                        <div className="text-left sm:text-right">
-                          <p className="text-sm font-semibold text-white">
-                            {formatMoney(mat.estimatedCost)}
-                          </p>
-                          <p className="text-[10px] text-[#b5b2c9]">
-                            Total est.
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => startConfirmProjectPurchase(mat)}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/35 px-3 py-1.5 text-xs font-medium text-emerald-200 hover:bg-emerald-500/30"
-                        >
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          Marcar comprado
-                        </button>
-                      </div>
-                    </div>
-
-                    {isBuying && (
-                      <div className="pt-2.5 border-t border-white/14 grid grid-cols-2 sm:grid-cols-3 gap-2">
-                        <div>
-                          <label className="block text-[10px] text-[#b5b2c9] mb-1">
-                            Valor unit. real ({mat.quantityNeeded} {mat.unit})
-                          </label>
-                          <input
-                            type="number"
-                            min="0"
-                            step="100"
-                            value={buyUnitCost}
-                            onChange={(e) => setBuyUnitCost(e.target.value)}
-                            className="w-full rounded-lg border border-white/15 bg-[#151721] px-2.5 py-1.5 text-xs text-white"
-                          />
-                        </div>
-                        <div className="col-span-1 sm:col-span-2">
-                          <label className="block text-[10px] text-[#b5b2c9] mb-1">
-                            Dónde se compró
-                          </label>
-                          <input
-                            value={buySupplier}
-                            onChange={(e) => setBuySupplier(e.target.value)}
-                            placeholder="Tienda o lugar"
-                            className="w-full rounded-lg border border-white/15 bg-[#151721] px-2.5 py-1.5 text-xs text-white"
-                          />
-                        </div>
-                        <div className="col-span-2 sm:col-span-3 flex items-center justify-between gap-2">
-                          <span className="text-[11px] text-[#c8c3f2]">
-                            Total:{" "}
-                            {formatMoney(
-                              Math.round(
-                                Number(buyQty || 1) * Number(buyUnitCost || 0)
-                              )
-                            )}
-                          </span>
-                          <div className="flex gap-2">
-                            <button
-                              type="button"
-                              onClick={() => setBuyingProjMatId(null)}
-                              className="rounded-lg border border-white/12 px-3 py-1.5 text-xs text-[#b5b2c9]"
-                            >
-                              Cancelar
-                            </button>
-                            <button
-                              type="button"
-                              disabled={isBusy}
-                              onClick={() => handleConfirmProjectPurchase(mat)}
-                              className="rounded-lg bg-emerald-400 text-[#010103] font-semibold px-3.5 py-1.5 text-xs"
-                            >
-                              {isBusy ? "Guardando..." : "Confirmar compra"}
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                );
-              })
-            )}
-          </div>
+              {filteredPendingProjects.map(renderPendingProjectCard)}
+            </div>
+          )}
         </div>
-      ) : filtered.length === 0 ? (
+      ) : filtered.length === 0 &&
+        (stockFilter !== "todos" || filteredPendingProjects.length === 0) ? (
         <div className="rounded-2xl border border-dashed border-white/15 p-8 text-center text-xs text-[#b5b2c9] space-y-1">
           <Package className="w-6 h-6 mx-auto text-[#c8c3f2]/60" />
           <p>
-            {items.length === 0
+            {items.length === 0 && pendingProjectMaterials.length === 0
               ? 'Tu bodega está vacía. Usa "Registrar stock" o "Anotar por comprar".'
               : "No hay materiales que coincidan con esta vista."}
           </p>
         </div>
       ) : (
-        <div className="space-y-2.5">{filtered.map(renderInventoryCard)}</div>
+        <div className="space-y-2.5">
+          {filtered.map(renderInventoryCard)}
+          {stockFilter === "todos" &&
+            filteredPendingProjects.map(renderPendingProjectCard)}
+        </div>
       )}
     </div>
   );

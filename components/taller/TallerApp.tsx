@@ -272,11 +272,7 @@ export function TallerApp() {
         {/* Barra superior negra con LNA centrado igual a la portada */}
         <div className="bg-black border-b border-white/10">
           <div className="max-w-4xl mx-auto px-4 h-[56px] sm:h-[68px] grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-            <div className="min-w-0 flex items-center">
-              <span className="hidden sm:inline-block text-xs font-medium tracking-wide text-[#b5b2c9] truncate">
-                Central de Materiales
-              </span>
-            </div>
+            <div className="min-w-0" />
 
             <div className="flex items-center justify-center">
               <svg
@@ -373,9 +369,6 @@ export function TallerApp() {
                 Bodega ({inventory.length})
               </button>
             </div>
-            <span className="sm:hidden text-[11px] font-medium text-[#b5b2c9] shrink-0">
-              Central de Materiales
-            </span>
           </div>
         </div>
       </header>
