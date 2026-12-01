@@ -8,6 +8,8 @@ import {
   Copy,
   Edit3,
   Loader2,
+  MapPin,
+  Package,
   Plus,
   ShoppingBag,
   Sparkles,
@@ -16,6 +18,7 @@ import {
 } from "lucide-react";
 import {
   FORGOTTEN_MATERIAL_SUGGESTIONS,
+  InventoryItem,
   MATERIAL_CATEGORIES,
   MaterialCategory,
   MaterialItem,
@@ -31,6 +34,7 @@ import {
 
 interface ProjectDetailProps {
   project: ProjectWithMaterials;
+  inventory: InventoryItem[];
   onBack: () => void;
   onReload: () => Promise<void>;
   onClone: (project: ProjectWithMaterials) => void;
@@ -41,6 +45,7 @@ const STATUS_ORDER: MaterialStatus[] = ["por_comprar", "en_taller", "comprado"];
 
 export function ProjectDetail({
   project,
+  inventory,
   onBack,
   onReload,
   onClone,
@@ -59,14 +64,19 @@ export function ProjectDetail({
   const [error, setError] = useState<string | null>(null);
 
   // Estado formulario nuevo material
+  const [selectedInvId, setSelectedInvId] = useState("");
+  const [deductFromInv, setDeductFromInv] = useState(true);
+  const [saveToInv, setSaveToInv] = useState(false);
+  const [invStockToSave, setInvStockToSave] = useState("0");
   const [matName, setMatName] = useState("");
   const [matCategory, setMatCategory] =
     useState<MaterialCategory>("Consumibles");
   const [matQty, setMatQty] = useState("1");
   const [matUnit, setMatUnit] = useState("und");
   const [matStatus, setMatStatus] = useState<MaterialStatus>("por_comprar");
-  const [matEstCost, setMatEstCost] = useState("");
-  const [matActCost, setMatActCost] = useState("");
+  const [matUnitEstCost, setMatUnitEstCost] = useState("");
+  const [matUnitActCost, setMatUnitActCost] = useState("");
+  const [matSupplier, setMatSupplier] = useState("");
   const [matNotes, setMatNotes] = useState("");
 
   // Estado edición proyecto
@@ -83,8 +93,9 @@ export function ProjectDetail({
     useState<MaterialCategory>("Otro");
   const [editMatQty, setEditMatQty] = useState("1");
   const [editMatUnit, setEditMatUnit] = useState("und");
-  const [editMatEst, setEditMatEst] = useState("0");
-  const [editMatAct, setEditMatAct] = useState("0");
+  const [editMatUnitEst, setEditMatUnitEst] = useState("0");
+  const [editMatUnitAct, setEditMatUnitAct] = useState("0");
+  const [editMatSupplier, setEditMatSupplier] = useState("");
   const [editMatNotes, setEditMatNotes] = useState("");
 
   const filteredMaterials = project.materials.filter((m) =>
@@ -110,6 +121,41 @@ export function ProjectDetail({
     project.materials.map((m) => m.name.toLowerCase())
   );
 
+  const handleSelectInventory = (invId: string) => {
+    setSelectedInvId(invId);
+    if (!invId) {
+      setDeductFromInv(false);
+      return;
+    }
+    const found = inventory.find((i) => i.id === invId);
+    if (!found) return;
+
+    setMatName(found.name);
+    setMatCategory(found.category);
+    setMatUnit(found.unit);
+    setMatUnitEstCost(String(found.unitCost));
+    setMatUnitActCost(String(found.unitCost));
+    setMatSupplier(found.supplier);
+    setMatStatus("en_taller");
+    setDeductFromInv(found.quantityAvailable > 0);
+    setSaveToInv(false);
+  };
+
+  const resetAddForm = () => {
+    setSelectedInvId("");
+    setDeductFromInv(true);
+    setSaveToInv(false);
+    setInvStockToSave("0");
+    setMatName("");
+    setMatQty("1");
+    setMatUnit("und");
+    setMatStatus("por_comprar");
+    setMatUnitEstCost("");
+    setMatUnitActCost("");
+    setMatSupplier("");
+    setMatNotes("");
+  };
+
   const handleAddMaterial = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!matName.trim()) return;
@@ -117,11 +163,13 @@ export function ProjectDetail({
     setBusyId("add-material");
 
     try {
-      const estNum = Number(matEstCost || 0);
-      const actNum =
-        matStatus === "comprado" && !matActCost && estNum > 0
-          ? estNum
-          : Number(matActCost || 0);
+      const unitEstNum = Number(matUnitEstCost || 0);
+      const unitActNum =
+        (matStatus === "comprado" || matStatus === "en_taller") &&
+        !matUnitActCost &&
+        unitEstNum > 0
+          ? unitEstNum
+          : Number(matUnitActCost || 0);
 
       const res = await fetch(`/api/taller/projects/${project.id}/materials`, {
         method: "POST",
@@ -132,20 +180,20 @@ export function ProjectDetail({
           quantityNeeded: Number(matQty || 1),
           unit: matUnit || "und",
           status: matStatus,
-          estimatedCost: estNum,
-          actualCost: actNum,
+          unitEstimatedCost: unitEstNum,
+          unitActualCost: unitActNum,
+          supplier: matSupplier,
+          inventoryItemId: selectedInvId || null,
+          deductFromInventory: Boolean(selectedInvId && deductFromInv),
+          saveToInventory: Boolean(!selectedInvId && saveToInv),
+          inventoryStockQty: Number(invStockToSave || 0),
           notes: matNotes,
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "No se pudo agregar.");
 
-      setMatName("");
-      setMatQty("1");
-      setMatUnit("und");
-      setMatEstCost("");
-      setMatActCost("");
-      setMatNotes("");
+      resetAddForm();
       setShowAddForm(false);
       await onReload();
     } catch (err) {
@@ -170,8 +218,8 @@ export function ProjectDetail({
           quantityNeeded: 1,
           unit: suggestion.unit,
           status: "por_comprar",
-          estimatedCost: 0,
-          actualCost: 0,
+          unitEstimatedCost: 0,
+          unitActualCost: 0,
           notes: suggestion.notes,
         }),
       });
@@ -189,10 +237,12 @@ export function ProjectDetail({
     const nextIdx =
       (STATUS_ORDER.indexOf(mat.status) + 1) % STATUS_ORDER.length;
     const nextStatus = STATUS_ORDER[nextIdx];
-    const nextActualCost =
-      nextStatus === "comprado" && mat.actualCost === 0 && mat.estimatedCost > 0
-        ? mat.estimatedCost
-        : mat.actualCost;
+    const nextUnitActualCost =
+      (nextStatus === "comprado" || nextStatus === "en_taller") &&
+      mat.unitActualCost === 0 &&
+      mat.unitEstimatedCost > 0
+        ? mat.unitEstimatedCost
+        : mat.unitActualCost;
 
     setBusyId(mat.id);
     setError(null);
@@ -202,7 +252,7 @@ export function ProjectDetail({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           status: nextStatus,
-          actualCost: nextActualCost,
+          unitActualCost: nextUnitActualCost,
         }),
       });
       const data = await res.json();
@@ -221,8 +271,9 @@ export function ProjectDetail({
     setEditMatCategory(mat.category);
     setEditMatQty(String(mat.quantityNeeded));
     setEditMatUnit(mat.unit);
-    setEditMatEst(String(mat.estimatedCost));
-    setEditMatAct(String(mat.actualCost));
+    setEditMatUnitEst(String(mat.unitEstimatedCost));
+    setEditMatUnitAct(String(mat.unitActualCost));
+    setEditMatSupplier(mat.supplier);
     setEditMatNotes(mat.notes);
   };
 
@@ -238,8 +289,9 @@ export function ProjectDetail({
           category: editMatCategory,
           quantityNeeded: Number(editMatQty || 1),
           unit: editMatUnit || "und",
-          estimatedCost: Number(editMatEst || 0),
-          actualCost: Number(editMatAct || 0),
+          unitEstimatedCost: Number(editMatUnitEst || 0),
+          unitActualCost: Number(editMatUnitAct || 0),
+          supplier: editMatSupplier,
           notes: editMatNotes,
         }),
       });
@@ -319,6 +371,26 @@ export function ProjectDetail({
       setBusyId(null);
     }
   };
+
+  const addQtyNum = Math.max(0, Number(matQty || 0));
+  const addEstTotalPreview = Math.round(
+    addQtyNum * Math.max(0, Number(matUnitEstCost || 0))
+  );
+  const addActTotalPreview = Math.round(
+    addQtyNum * Math.max(0, Number(matUnitActCost || 0))
+  );
+
+  const editQtyNum = Math.max(0, Number(editMatQty || 0));
+  const editEstTotalPreview = Math.round(
+    editQtyNum * Math.max(0, Number(editMatUnitEst || 0))
+  );
+  const editActTotalPreview = Math.round(
+    editQtyNum * Math.max(0, Number(editMatUnitAct || 0))
+  );
+
+  const selectedInventoryObj = selectedInvId
+    ? inventory.find((i) => i.id === selectedInvId)
+    : null;
 
   return (
     <div className="space-y-4">
@@ -527,7 +599,7 @@ export function ProjectDetail({
           </div>
 
           <div className="rounded-xl border border-white/10 bg-black/40 p-3">
-            <p className="text-[11px] text-[#9d98b4]">Gastado real</p>
+            <p className="text-[11px] text-[#9d98b4]">Costo real acumulado</p>
             <div className="mt-1 flex items-baseline justify-between">
               <span
                 className={`text-lg font-semibold ${
@@ -570,7 +642,7 @@ export function ProjectDetail({
               </span>
             </div>
             <p className="mt-2 text-[11px] text-[#9d98b4]">
-              Incluye todos los ítems planeados
+              Suma de Cantidad × Valor unitario
             </p>
           </div>
         </div>
@@ -637,7 +709,7 @@ export function ProjectDetail({
                 Materiales frecuentes que suelen olvidarse
               </h3>
               <p className="text-xs text-[#9d98b4]">
-                Toca uno para agregarlo como "Por comprar" al proyecto.
+                Toca uno para agregarlo como &quot;Por comprar&quot; al proyecto.
               </p>
             </div>
             <button
@@ -687,6 +759,44 @@ export function ProjectDetail({
           onSubmit={handleAddMaterial}
           className="rounded-2xl border border-white/15 bg-[#0e0d14] p-4 grid grid-cols-2 sm:grid-cols-6 gap-3"
         >
+          {inventory.length > 0 && (
+            <div className="col-span-2 sm:col-span-6 rounded-xl border border-[#c8c3f2]/25 bg-[#c8c3f2]/5 p-3 space-y-2">
+              <label className="flex items-center gap-1.5 text-[11px] font-medium text-[#c8c3f2]">
+                <Package className="w-3.5 h-3.5" />
+                Traer desde Bodega (opcional)
+              </label>
+              <select
+                value={selectedInvId}
+                onChange={(e) => handleSelectInventory(e.target.value)}
+                className="w-full rounded-xl border border-white/15 bg-black/70 px-3 py-2 text-xs text-white"
+              >
+                <option value="">Escribir material nuevo manualmente...</option>
+                {inventory.map((inv) => (
+                  <option key={inv.id} value={inv.id}>
+                    {inv.name} — {inv.quantityAvailable} {inv.unit} disp. ·{" "}
+                    {formatMoney(inv.unitCost)} c/u
+                    {inv.supplier ? ` · ${inv.supplier}` : ""}
+                  </option>
+                ))}
+              </select>
+              {selectedInventoryObj && (
+                <label className="flex items-center gap-2 text-xs text-white cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={deductFromInv}
+                    onChange={(e) => setDeductFromInv(e.target.checked)}
+                    className="rounded border-white/30 accent-[#c8c3f2]"
+                  />
+                  <span>
+                    Descontar {matQty || 0} {matUnit} de Bodega (disponibles:{" "}
+                    {selectedInventoryObj.quantityAvailable}{" "}
+                    {selectedInventoryObj.unit})
+                  </span>
+                </label>
+              )}
+            </div>
+          )}
+
           <div className="col-span-2 sm:col-span-3">
             <label className="block text-[11px] text-[#9d98b4] mb-1">
               Material *
@@ -694,7 +804,7 @@ export function ProjectDetail({
             <input
               value={matName}
               onChange={(e) => setMatName(e.target.value)}
-              placeholder="Ej. Cúpula de vidrio, luces, porcelanicrón"
+              placeholder="Ej. Moño, cúpula, luces, porcelanicrón"
               required
               className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2.5 text-sm text-white"
             />
@@ -762,14 +872,14 @@ export function ProjectDetail({
 
           <div className="col-span-1 sm:col-span-1">
             <label className="block text-[11px] text-[#9d98b4] mb-1">
-              Estimado
+              Unit. estimado
             </label>
             <input
               type="number"
               min="0"
               step="100"
-              value={matEstCost}
-              onChange={(e) => setMatEstCost(e.target.value)}
+              value={matUnitEstCost}
+              onChange={(e) => setMatUnitEstCost(e.target.value)}
               placeholder="0"
               className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2.5 text-sm text-white"
             />
@@ -777,22 +887,34 @@ export function ProjectDetail({
 
           <div className="col-span-1 sm:col-span-1">
             <label className="block text-[11px] text-[#9d98b4] mb-1">
-              Pagado real
+              Unit. real
             </label>
             <input
               type="number"
               min="0"
               step="100"
-              value={matActCost}
-              onChange={(e) => setMatActCost(e.target.value)}
+              value={matUnitActCost}
+              onChange={(e) => setMatUnitActCost(e.target.value)}
               placeholder="0"
               className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2.5 text-sm text-white"
             />
           </div>
 
-          <div className="col-span-2 sm:col-span-6">
+          <div className="col-span-2 sm:col-span-3">
             <label className="block text-[11px] text-[#9d98b4] mb-1">
-              Notas (tienda, marca o porción usada)
+              Dónde se compró (tienda / lugar)
+            </label>
+            <input
+              value={matSupplier}
+              onChange={(e) => setMatSupplier(e.target.value)}
+              placeholder="Ej. Centro, Panamericana..."
+              className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-sm text-white"
+            />
+          </div>
+
+          <div className="col-span-2 sm:col-span-3">
+            <label className="block text-[11px] text-[#9d98b4] mb-1">
+              Notas (marca o detalle)
             </label>
             <input
               value={matNotes}
@@ -802,10 +924,54 @@ export function ProjectDetail({
             />
           </div>
 
+          {!selectedInvId && (
+            <div className="col-span-2 sm:col-span-6 rounded-xl border border-white/10 bg-black/30 p-2.5 flex flex-wrap items-center justify-between gap-2">
+              <label className="flex items-center gap-2 text-xs text-[#9d98b4] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={saveToInv}
+                  onChange={(e) => setSaveToInv(e.target.checked)}
+                  className="rounded border-white/30 accent-[#c8c3f2]"
+                />
+                <span>Guardar referencia en Bodega (precio y tienda)</span>
+              </label>
+              {saveToInv && (
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] text-[#9d98b4]">
+                    Sobran en bodega:
+                  </span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={invStockToSave}
+                    onChange={(e) => setInvStockToSave(e.target.value)}
+                    className="w-20 rounded-lg border border-white/15 bg-black/60 px-2 py-1 text-xs text-white"
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Vista previa del cálculo Cantidad × Unitario */}
+          <div className="col-span-2 sm:col-span-6 rounded-xl border border-[#c8c3f2]/25 bg-[#c8c3f2]/5 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="text-[#c8c3f2]">
+              Total real: <strong>{formatMoney(addActTotalPreview)}</strong> (
+              {addQtyNum} {matUnit || "und"} ×{" "}
+              {formatMoney(Number(matUnitActCost || 0))})
+            </span>
+            <span className="text-[#9d98b4]">
+              Total estimado: {formatMoney(addEstTotalPreview)}
+            </span>
+          </div>
+
           <div className="col-span-2 sm:col-span-6 flex justify-end gap-2">
             <button
               type="button"
-              onClick={() => setShowAddForm(false)}
+              onClick={() => {
+                resetAddForm();
+                setShowAddForm(false);
+              }}
               className="rounded-xl border border-white/12 px-3.5 py-2 text-xs text-[#9d98b4]"
             >
               Cancelar
@@ -836,6 +1002,10 @@ export function ProjectDetail({
             const isEditing = editingMaterialId === mat.id;
             const isBusy = busyId === mat.id;
             const meta = MATERIAL_STATUS_META[mat.status];
+            const activeUnit =
+              mat.unitActualCost > 0
+                ? mat.unitActualCost
+                : mat.unitEstimatedCost;
 
             return (
               <div
@@ -856,6 +1026,16 @@ export function ProjectDetail({
                           · {mat.category}
                         </span>
                       </div>
+                      <p className="text-[11px] text-[#9d98b4]">
+                        {mat.quantityNeeded} {mat.unit} ×{" "}
+                        {formatMoney(activeUnit)} c/u
+                        {mat.supplier && (
+                          <span className="inline-flex items-center gap-1 ml-2 text-[#c8c3f2]">
+                            <MapPin className="w-3 h-3" />
+                            {mat.supplier}
+                          </span>
+                        )}
+                      </p>
                       {mat.notes && (
                         <p className="text-xs text-[#9d98b4]">{mat.notes}</p>
                       )}
@@ -969,31 +1149,41 @@ export function ProjectDetail({
                     </div>
                     <div className="col-span-1 sm:col-span-2">
                       <label className="block text-[10px] text-[#9d98b4] mb-1">
-                        Estimado
+                        Valor unit. estimado
                       </label>
                       <input
                         type="number"
                         min="0"
                         step="100"
-                        value={editMatEst}
-                        onChange={(e) => setEditMatEst(e.target.value)}
+                        value={editMatUnitEst}
+                        onChange={(e) => setEditMatUnitEst(e.target.value)}
                         className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-2 text-xs text-white"
                       />
                     </div>
                     <div className="col-span-1 sm:col-span-2">
                       <label className="block text-[10px] text-[#9d98b4] mb-1">
-                        Pagado real
+                        Valor unit. real
                       </label>
                       <input
                         type="number"
                         min="0"
                         step="100"
-                        value={editMatAct}
-                        onChange={(e) => setEditMatAct(e.target.value)}
+                        value={editMatUnitAct}
+                        onChange={(e) => setEditMatUnitAct(e.target.value)}
                         className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-2 text-xs text-white"
                       />
                     </div>
-                    <div className="col-span-2 sm:col-span-6">
+                    <div className="col-span-2 sm:col-span-3">
+                      <label className="block text-[10px] text-[#9d98b4] mb-1">
+                        Dónde se compró
+                      </label>
+                      <input
+                        value={editMatSupplier}
+                        onChange={(e) => setEditMatSupplier(e.target.value)}
+                        className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-2 text-xs text-white"
+                      />
+                    </div>
+                    <div className="col-span-2 sm:col-span-3">
                       <label className="block text-[10px] text-[#9d98b4] mb-1">
                         Notas
                       </label>
@@ -1002,6 +1192,17 @@ export function ProjectDetail({
                         onChange={(e) => setEditMatNotes(e.target.value)}
                         className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-2 text-xs text-white"
                       />
+                    </div>
+                    <div className="col-span-2 sm:col-span-6 rounded-lg border border-[#c8c3f2]/20 bg-[#c8c3f2]/5 px-2.5 py-1.5 flex flex-wrap justify-between text-[11px]">
+                      <span className="text-[#c8c3f2]">
+                        Total real:{" "}
+                        <strong>{formatMoney(editActTotalPreview)}</strong> (
+                        {editQtyNum} ×{" "}
+                        {formatMoney(Number(editMatUnitAct || 0))})
+                      </span>
+                      <span className="text-[#9d98b4]">
+                        Total est.: {formatMoney(editEstTotalPreview)}
+                      </span>
                     </div>
                     <div className="col-span-2 sm:col-span-6 flex justify-end gap-2">
                       <button
@@ -1028,7 +1229,6 @@ export function ProjectDetail({
         )}
       </div>
 
-      {/* Tip inferior */}
       <p className="text-[11px] text-[#9d98b4] flex items-center gap-1.5 pt-1">
         <ClipboardList className="w-3.5 h-3.5 shrink-0" />
         Toca el botón de estado de cualquier material para alternar entre Por

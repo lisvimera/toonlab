@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { neon } from "@neondatabase/serverless";
 import {
+  InventoryItem,
   MATERIAL_CATEGORIES,
   MaterialCategory,
   MaterialItem,
@@ -42,19 +43,55 @@ function normalizeCategory(value: unknown): MaterialCategory {
     : "Otro";
 }
 
+export function computeLineTotal(quantity: number, unitCost: number): number {
+  const q = Math.max(0, Number.isFinite(quantity) ? quantity : 0);
+  const u = Math.max(0, Number.isFinite(unitCost) ? unitCost : 0);
+  return Math.round(q * u);
+}
+
 function mapMaterialRow(row: Record<string, unknown>): MaterialItem {
+  const quantityNeeded = Number(row.quantity_needed ?? 1);
+  const unitEstimatedCost = Number(
+    row.unit_estimated_cost ?? row.estimated_cost ?? 0
+  );
+  const unitActualCost = Number(row.unit_actual_cost ?? row.actual_cost ?? 0);
+
   return {
     id: String(row.id),
     projectId: String(row.project_id),
     name: String(row.name),
     category: normalizeCategory(row.category),
-    quantityNeeded: Number(row.quantity_needed ?? 1),
+    quantityNeeded,
     unit: String(row.unit ?? "und"),
     status: (row.status as MaterialStatus) ?? "por_comprar",
-    estimatedCost: Number(row.estimated_cost ?? 0),
-    actualCost: Number(row.actual_cost ?? 0),
+    unitEstimatedCost,
+    unitActualCost,
+    estimatedCost: Number(
+      row.estimated_cost ?? computeLineTotal(quantityNeeded, unitEstimatedCost)
+    ),
+    actualCost: Number(
+      row.actual_cost ?? computeLineTotal(quantityNeeded, unitActualCost)
+    ),
+    supplier: String(row.supplier ?? ""),
+    inventoryItemId: row.inventory_item_id ? String(row.inventory_item_id) : null,
     notes: String(row.notes ?? ""),
     purchasedAt: toIsoDate(row.purchased_at),
+    createdAt: toIsoTimestamp(row.created_at),
+    updatedAt: toIsoTimestamp(row.updated_at),
+  };
+}
+
+function mapInventoryRow(row: Record<string, unknown>): InventoryItem {
+  return {
+    id: String(row.id),
+    name: String(row.name),
+    category: normalizeCategory(row.category),
+    quantityAvailable: Number(row.quantity_available ?? 0),
+    unit: String(row.unit ?? "und"),
+    unitCost: Number(row.unit_cost ?? 0),
+    supplier: String(row.supplier ?? ""),
+    lastPurchasedAt: toIsoDate(row.last_purchased_at),
+    notes: String(row.notes ?? ""),
     createdAt: toIsoTimestamp(row.created_at),
     updatedAt: toIsoTimestamp(row.updated_at),
   };
@@ -116,8 +153,12 @@ export async function ensureSchema(): Promise<void> {
           quantity_needed NUMERIC(10,2) NOT NULL DEFAULT 1,
           unit TEXT NOT NULL DEFAULT 'und',
           status TEXT NOT NULL DEFAULT 'por_comprar',
+          unit_estimated_cost INTEGER NOT NULL DEFAULT 0,
+          unit_actual_cost INTEGER NOT NULL DEFAULT 0,
           estimated_cost INTEGER NOT NULL DEFAULT 0,
           actual_cost INTEGER NOT NULL DEFAULT 0,
+          supplier TEXT NOT NULL DEFAULT '',
+          inventory_item_id TEXT,
           notes TEXT NOT NULL DEFAULT '',
           purchased_at DATE,
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -125,9 +166,45 @@ export async function ensureSchema(): Promise<void> {
         )
       `;
 
+      // Migración idempotente para bases ya creadas en v1
+      await sql`ALTER TABLE taller_materials ADD COLUMN IF NOT EXISTS unit_estimated_cost INTEGER`;
+      await sql`ALTER TABLE taller_materials ADD COLUMN IF NOT EXISTS unit_actual_cost INTEGER`;
+      await sql`ALTER TABLE taller_materials ADD COLUMN IF NOT EXISTS supplier TEXT NOT NULL DEFAULT ''`;
+      await sql`ALTER TABLE taller_materials ADD COLUMN IF NOT EXISTS inventory_item_id TEXT`;
+
+      await sql`
+        UPDATE taller_materials
+        SET
+          unit_estimated_cost = COALESCE(unit_estimated_cost, estimated_cost),
+          unit_actual_cost = COALESCE(unit_actual_cost, actual_cost),
+          estimated_cost = ROUND(quantity_needed * COALESCE(unit_estimated_cost, estimated_cost))::int,
+          actual_cost = ROUND(quantity_needed * COALESCE(unit_actual_cost, actual_cost))::int
+        WHERE unit_estimated_cost IS NULL OR unit_actual_cost IS NULL
+      `;
+
+      await sql`ALTER TABLE taller_materials ALTER COLUMN unit_estimated_cost SET DEFAULT 0`;
+      await sql`ALTER TABLE taller_materials ALTER COLUMN unit_actual_cost SET DEFAULT 0`;
+
       await sql`
         CREATE INDEX IF NOT EXISTS idx_taller_materials_project
         ON taller_materials(project_id)
+      `;
+
+      // Tabla de Bodega / Inventario
+      await sql`
+        CREATE TABLE IF NOT EXISTS taller_inventory (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          category TEXT NOT NULL DEFAULT 'Otro',
+          quantity_available NUMERIC(10,2) NOT NULL DEFAULT 0,
+          unit TEXT NOT NULL DEFAULT 'und',
+          unit_cost INTEGER NOT NULL DEFAULT 0,
+          supplier TEXT NOT NULL DEFAULT '',
+          last_purchased_at DATE,
+          notes TEXT NOT NULL DEFAULT '',
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
       `;
 
       // Precarga inicial única del proyecto cúpula como referencia editable.
@@ -169,24 +246,28 @@ export async function ensureSchema(): Promise<void> {
             qty: number;
             unit: string;
             status: MaterialStatus;
-            est: number;
-            act: number;
+            unitEst: number;
+            unitAct: number;
             notes: string;
           }> = [
-            { name: "Cúpula con base", category: "Estructura", qty: 1, unit: "und", status: "comprado", est: 6000, act: 6000, notes: "" },
-            { name: "Luces LED", category: "Iluminación", qty: 1, unit: "und", status: "comprado", est: 14000, act: 14000, notes: "" },
-            { name: "Pilas", category: "Iluminación", qty: 1, unit: "paquete", status: "comprado", est: 3500, act: 3500, notes: "" },
-            { name: "Porcelanicrón", category: "Modelado", qty: 1, unit: "bloque", status: "comprado", est: 7500, act: 7500, notes: "" },
-            { name: "Caja de empaque", category: "Empaque", qty: 1, unit: "und", status: "comprado", est: 4500, act: 4500, notes: "" },
-            { name: "Moño", category: "Empaque", qty: 1, unit: "und", status: "comprado", est: 1000, act: 1000, notes: "" },
-            { name: "Nieve / arena base", category: "Consumibles", qty: 1, unit: "porción", status: "por_comprar", est: 2000, act: 0, notes: "Completar costo real o marcar en taller" },
-            { name: "Pegante, silicona y pinturas", category: "Pintura y Acabado", qty: 1, unit: "lote", status: "por_comprar", est: 5000, act: 0, notes: "Consumibles prorrateados" },
+            { name: "Cúpula con base", category: "Estructura", qty: 1, unit: "und", status: "comprado", unitEst: 6000, unitAct: 6000, notes: "" },
+            { name: "Luces LED", category: "Iluminación", qty: 1, unit: "und", status: "comprado", unitEst: 14000, unitAct: 14000, notes: "" },
+            { name: "Pilas", category: "Iluminación", qty: 1, unit: "paquete", status: "comprado", unitEst: 3500, unitAct: 3500, notes: "" },
+            { name: "Porcelanicrón", category: "Modelado", qty: 1, unit: "bloque", status: "comprado", unitEst: 7500, unitAct: 7500, notes: "" },
+            { name: "Caja de empaque", category: "Empaque", qty: 1, unit: "und", status: "comprado", unitEst: 4500, unitAct: 4500, notes: "" },
+            { name: "Moño", category: "Empaque", qty: 1, unit: "und", status: "comprado", unitEst: 1000, unitAct: 1000, notes: "" },
+            { name: "Nieve / arena base", category: "Consumibles", qty: 1, unit: "porción", status: "por_comprar", unitEst: 2000, unitAct: 0, notes: "Completar costo real o marcar en taller" },
+            { name: "Pegante, silicona y pinturas", category: "Pintura y Acabado", qty: 1, unit: "lote", status: "por_comprar", unitEst: 5000, unitAct: 0, notes: "Consumibles prorrateados" },
           ];
 
           for (const item of seedMaterials) {
+            const estTotal = computeLineTotal(item.qty, item.unitEst);
+            const actTotal = computeLineTotal(item.qty, item.unitAct);
             await sql`
               INSERT INTO taller_materials (
-                id, project_id, name, category, quantity_needed, unit, status, estimated_cost, actual_cost, notes, purchased_at
+                id, project_id, name, category, quantity_needed, unit, status,
+                unit_estimated_cost, unit_actual_cost, estimated_cost, actual_cost,
+                notes, purchased_at
               ) VALUES (
                 ${crypto.randomUUID()},
                 ${projectId},
@@ -195,8 +276,10 @@ export async function ensureSchema(): Promise<void> {
                 ${item.qty},
                 ${item.unit},
                 ${item.status},
-                ${item.est},
-                ${item.act},
+                ${item.unitEst},
+                ${item.unitAct},
+                ${estTotal},
+                ${actTotal},
                 ${item.notes},
                 ${item.status === "comprado" ? today : null}
               )
@@ -314,10 +397,14 @@ export async function createProject(input: {
 
     for (const row of sourceMaterials) {
       const m = mapMaterialRow(row);
-      const nextEstimate = m.actualCost > 0 ? m.actualCost : m.estimatedCost;
+      const nextUnitEst =
+        m.unitActualCost > 0 ? m.unitActualCost : m.unitEstimatedCost;
+      const nextEstTotal = computeLineTotal(m.quantityNeeded, nextUnitEst);
       await sql`
         INSERT INTO taller_materials (
-          id, project_id, name, category, quantity_needed, unit, status, estimated_cost, actual_cost, notes, purchased_at
+          id, project_id, name, category, quantity_needed, unit, status,
+          unit_estimated_cost, unit_actual_cost, estimated_cost, actual_cost,
+          supplier, inventory_item_id, notes, purchased_at
         ) VALUES (
           ${crypto.randomUUID()},
           ${id},
@@ -326,8 +413,12 @@ export async function createProject(input: {
           ${m.quantityNeeded},
           ${m.unit},
           ${"por_comprar"},
-          ${nextEstimate},
+          ${nextUnitEst},
           ${0},
+          ${nextEstTotal},
+          ${0},
+          ${m.supplier},
+          ${m.inventoryItemId},
           ${m.notes},
           ${null}
         )
@@ -383,6 +474,13 @@ export async function deleteProject(id: string): Promise<boolean> {
   return deleted.length > 0;
 }
 
+export class InsufficientStockError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "InsufficientStockError";
+  }
+}
+
 export async function addMaterial(
   projectId: string,
   input: {
@@ -391,8 +489,13 @@ export async function addMaterial(
     quantityNeeded?: number;
     unit?: string;
     status?: MaterialStatus;
-    estimatedCost?: number;
-    actualCost?: number;
+    unitEstimatedCost?: number;
+    unitActualCost?: number;
+    supplier?: string;
+    inventoryItemId?: string | null;
+    deductFromInventory?: boolean;
+    saveToInventory?: boolean;
+    inventoryStockQty?: number;
     notes?: string;
     purchasedAt?: string | null;
   }
@@ -405,7 +508,14 @@ export async function addMaterial(
   `) as Record<string, unknown>[];
   if (projCheck.length === 0) return null;
 
-  const id = crypto.randomUUID();
+  const qty = Math.max(0.01, Number(input.quantityNeeded ?? 1));
+  const unitEst = Math.max(0, Math.round(input.unitEstimatedCost ?? 0));
+  const unitAct = Math.max(0, Math.round(input.unitActualCost ?? 0));
+  const estTotal = computeLineTotal(qty, unitEst);
+  const actTotal = computeLineTotal(qty, unitAct);
+  const unitLabel = (input.unit ?? "und").trim() || "und";
+  const category = normalizeCategory(input.category);
+  const supplier = (input.supplier ?? "").trim();
   const status: MaterialStatus = input.status ?? "por_comprar";
   const purchasedAt =
     input.purchasedAt !== undefined
@@ -414,19 +524,83 @@ export async function addMaterial(
         ? new Date().toISOString().slice(0, 10)
         : null;
 
+  let linkedInventoryId = input.inventoryItemId ?? null;
+
+  // Descuento atómico si el material proviene de Bodega
+  if (linkedInventoryId && input.deductFromInventory) {
+    const invRows = (await sql`
+      SELECT name, quantity_available, unit FROM taller_inventory WHERE id = ${linkedInventoryId}
+    `) as Record<string, unknown>[];
+
+    if (invRows.length === 0) {
+      throw new InsufficientStockError(
+        "El material seleccionado ya no existe en la bodega."
+      );
+    }
+
+    const available = Number(invRows[0].quantity_available ?? 0);
+    if (available < qty) {
+      throw new InsufficientStockError(
+        `Stock insuficiente en bodega para "${String(invRows[0].name)}": disponibles ${available} ${String(invRows[0].unit)}.`
+      );
+    }
+
+    const updatedInv = (await sql`
+      UPDATE taller_inventory
+      SET quantity_available = quantity_available - ${qty}, updated_at = NOW()
+      WHERE id = ${linkedInventoryId} AND quantity_available >= ${qty}
+      RETURNING id
+    `) as Record<string, unknown>[];
+
+    if (updatedInv.length === 0) {
+      throw new InsufficientStockError(
+        "El stock en bodega cambió y ya no alcanza para esta cantidad."
+      );
+    }
+  } else if (!linkedInventoryId && input.saveToInventory) {
+    const newInvId = crypto.randomUUID();
+    const stockToSave = Math.max(0, Number(input.inventoryStockQty ?? 0));
+    const unitCostForInv = unitAct > 0 ? unitAct : unitEst;
+    const today = new Date().toISOString().slice(0, 10);
+
+    await sql`
+      INSERT INTO taller_inventory (
+        id, name, category, quantity_available, unit, unit_cost, supplier, last_purchased_at, notes
+      ) VALUES (
+        ${newInvId},
+        ${input.name.trim()},
+        ${category},
+        ${stockToSave},
+        ${unitLabel},
+        ${unitCostForInv},
+        ${supplier},
+        ${status === "comprado" ? purchasedAt ?? today : null},
+        ${(input.notes ?? "").trim()}
+      )
+    `;
+    linkedInventoryId = newInvId;
+  }
+
+  const id = crypto.randomUUID();
   const rows = (await sql`
     INSERT INTO taller_materials (
-      id, project_id, name, category, quantity_needed, unit, status, estimated_cost, actual_cost, notes, purchased_at
+      id, project_id, name, category, quantity_needed, unit, status,
+      unit_estimated_cost, unit_actual_cost, estimated_cost, actual_cost,
+      supplier, inventory_item_id, notes, purchased_at
     ) VALUES (
       ${id},
       ${projectId},
       ${input.name.trim()},
-      ${normalizeCategory(input.category)},
-      ${Math.max(0.01, Number(input.quantityNeeded ?? 1))},
-      ${(input.unit ?? "und").trim() || "und"},
+      ${category},
+      ${qty},
+      ${unitLabel},
       ${status},
-      ${Math.max(0, Math.round(input.estimatedCost ?? 0))},
-      ${Math.max(0, Math.round(input.actualCost ?? 0))},
+      ${unitEst},
+      ${unitAct},
+      ${estTotal},
+      ${actTotal},
+      ${supplier},
+      ${linkedInventoryId},
       ${(input.notes ?? "").trim()},
       ${purchasedAt}
     )
@@ -445,8 +619,9 @@ export async function updateMaterial(
     quantityNeeded: number;
     unit: string;
     status: MaterialStatus;
-    estimatedCost: number;
-    actualCost: number;
+    unitEstimatedCost: number;
+    unitActualCost: number;
+    supplier: string;
     notes: string;
     purchasedAt: string | null;
   }>
@@ -461,6 +636,21 @@ export async function updateMaterial(
 
   const existing = mapMaterialRow(existingRows[0]);
   const nextStatus = patch.status ?? existing.status;
+  const nextQty =
+    patch.quantityNeeded !== undefined
+      ? Math.max(0.01, Number(patch.quantityNeeded))
+      : existing.quantityNeeded;
+  const nextUnitEst =
+    patch.unitEstimatedCost !== undefined
+      ? Math.max(0, Math.round(patch.unitEstimatedCost))
+      : existing.unitEstimatedCost;
+  const nextUnitAct =
+    patch.unitActualCost !== undefined
+      ? Math.max(0, Math.round(patch.unitActualCost))
+      : existing.unitActualCost;
+
+  const nextEstTotal = computeLineTotal(nextQty, nextUnitEst);
+  const nextActTotal = computeLineTotal(nextQty, nextUnitAct);
 
   let nextPurchasedAt = existing.purchasedAt;
   if (patch.purchasedAt !== undefined) {
@@ -476,11 +666,14 @@ export async function updateMaterial(
     SET
       name = ${patch.name !== undefined ? patch.name.trim() : existing.name},
       category = ${patch.category !== undefined ? normalizeCategory(patch.category) : existing.category},
-      quantity_needed = ${patch.quantityNeeded !== undefined ? Math.max(0.01, Number(patch.quantityNeeded)) : existing.quantityNeeded},
+      quantity_needed = ${nextQty},
       unit = ${patch.unit !== undefined ? patch.unit.trim() || "und" : existing.unit},
       status = ${nextStatus},
-      estimated_cost = ${patch.estimatedCost !== undefined ? Math.max(0, Math.round(patch.estimatedCost)) : existing.estimatedCost},
-      actual_cost = ${patch.actualCost !== undefined ? Math.max(0, Math.round(patch.actualCost)) : existing.actualCost},
+      unit_estimated_cost = ${nextUnitEst},
+      unit_actual_cost = ${nextUnitAct},
+      estimated_cost = ${nextEstTotal},
+      actual_cost = ${nextActTotal},
+      supplier = ${patch.supplier !== undefined ? patch.supplier.trim() : existing.supplier},
       notes = ${patch.notes !== undefined ? patch.notes.trim() : existing.notes},
       purchased_at = ${nextPurchasedAt},
       updated_at = NOW()
@@ -506,9 +699,115 @@ export async function deleteMaterial(id: string): Promise<boolean> {
   return true;
 }
 
-export async function exportAllData(): Promise<ProjectWithMaterials[]> {
+// ---------- Bodega / Inventario ----------
+
+export async function listInventory(): Promise<InventoryItem[]> {
   await ensureSchema();
-  const summaries = await listProjects();
+  const sql = getSql();
+  const rows = (await sql`
+    SELECT * FROM taller_inventory
+    ORDER BY
+      CASE WHEN quantity_available > 0 THEN 0 ELSE 1 END,
+      updated_at DESC
+  `) as Record<string, unknown>[];
+  return rows.map(mapInventoryRow);
+}
+
+export async function createInventoryItem(input: {
+  name: string;
+  category?: MaterialCategory;
+  quantityAvailable?: number;
+  unit?: string;
+  unitCost?: number;
+  supplier?: string;
+  lastPurchasedAt?: string | null;
+  notes?: string;
+}): Promise<InventoryItem> {
+  await ensureSchema();
+  const sql = getSql();
+  const id = crypto.randomUUID();
+  const today = new Date().toISOString().slice(0, 10);
+
+  const rows = (await sql`
+    INSERT INTO taller_inventory (
+      id, name, category, quantity_available, unit, unit_cost, supplier, last_purchased_at, notes
+    ) VALUES (
+      ${id},
+      ${input.name.trim()},
+      ${normalizeCategory(input.category)},
+      ${Math.max(0, Number(input.quantityAvailable ?? 0))},
+      ${(input.unit ?? "und").trim() || "und"},
+      ${Math.max(0, Math.round(input.unitCost ?? 0))},
+      ${(input.supplier ?? "").trim()},
+      ${input.lastPurchasedAt === undefined ? today : input.lastPurchasedAt},
+      ${(input.notes ?? "").trim()}
+    )
+    RETURNING *
+  `) as Record<string, unknown>[];
+
+  return mapInventoryRow(rows[0]);
+}
+
+export async function updateInventoryItem(
+  id: string,
+  patch: Partial<{
+    name: string;
+    category: MaterialCategory;
+    quantityAvailable: number;
+    unit: string;
+    unitCost: number;
+    supplier: string;
+    lastPurchasedAt: string | null;
+    notes: string;
+  }>
+): Promise<InventoryItem | null> {
+  await ensureSchema();
+  const sql = getSql();
+
+  const existingRows = (await sql`
+    SELECT * FROM taller_inventory WHERE id = ${id}
+  `) as Record<string, unknown>[];
+  if (existingRows.length === 0) return null;
+
+  const existing = mapInventoryRow(existingRows[0]);
+
+  const rows = (await sql`
+    UPDATE taller_inventory
+    SET
+      name = ${patch.name !== undefined ? patch.name.trim() : existing.name},
+      category = ${patch.category !== undefined ? normalizeCategory(patch.category) : existing.category},
+      quantity_available = ${patch.quantityAvailable !== undefined ? Math.max(0, Number(patch.quantityAvailable)) : existing.quantityAvailable},
+      unit = ${patch.unit !== undefined ? patch.unit.trim() || "und" : existing.unit},
+      unit_cost = ${patch.unitCost !== undefined ? Math.max(0, Math.round(patch.unitCost)) : existing.unitCost},
+      supplier = ${patch.supplier !== undefined ? patch.supplier.trim() : existing.supplier},
+      last_purchased_at = ${patch.lastPurchasedAt !== undefined ? patch.lastPurchasedAt : existing.lastPurchasedAt},
+      notes = ${patch.notes !== undefined ? patch.notes.trim() : existing.notes},
+      updated_at = NOW()
+    WHERE id = ${id}
+    RETURNING *
+  `) as Record<string, unknown>[];
+
+  return mapInventoryRow(rows[0]);
+}
+
+export async function deleteInventoryItem(id: string): Promise<boolean> {
+  await ensureSchema();
+  const sql = getSql();
+  const deleted = (await sql`
+    DELETE FROM taller_inventory WHERE id = ${id} RETURNING id
+  `) as Record<string, unknown>[];
+  return deleted.length > 0;
+}
+
+export async function exportAllData(): Promise<{
+  projects: ProjectWithMaterials[];
+  inventory: InventoryItem[];
+}> {
+  await ensureSchema();
+  const [summaries, inventory] = await Promise.all([
+    listProjects(),
+    listInventory(),
+  ]);
   const sql = getSql();
   const allMatRows = (await sql`
     SELECT * FROM taller_materials ORDER BY created_at ASC
@@ -522,8 +821,11 @@ export async function exportAllData(): Promise<ProjectWithMaterials[]> {
     byProject.set(mat.projectId, list);
   }
 
-  return summaries.map((proj) => ({
-    ...proj,
-    materials: byProject.get(proj.id) ?? [],
-  }));
+  return {
+    projects: summaries.map((proj) => ({
+      ...proj,
+      materials: byProject.get(proj.id) ?? [],
+    })),
+    inventory,
+  };
 }

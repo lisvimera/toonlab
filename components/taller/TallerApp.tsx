@@ -7,9 +7,11 @@ import {
   FolderKanban,
   Loader2,
   LogOut,
+  Package,
   Plus,
 } from "lucide-react";
 import {
+  InventoryItem,
   ProjectStatus,
   ProjectSummary,
   ProjectWithMaterials,
@@ -17,6 +19,7 @@ import {
 import { formatMoney, PROJECT_STATUS_META } from "@/lib/taller/format";
 import { TallerLogin } from "./TallerLogin";
 import { ProjectDetail } from "./ProjectDetail";
+import { BodegaView } from "./BodegaView";
 
 interface AuthState {
   loading: boolean;
@@ -33,7 +36,11 @@ export function TallerApp() {
     dbConfigured: true,
   });
 
+  const [activeTab, setActiveTab] = useState<"proyectos" | "bodega">(
+    "proyectos"
+  );
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
+  const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [activeProject, setActiveProject] =
     useState<ProjectWithMaterials | null>(null);
   const [loadingProjects, setLoadingProjects] = useState(false);
@@ -65,6 +72,21 @@ export function TallerApp() {
       setError(err instanceof Error ? err.message : "Error cargando datos.");
     } finally {
       setLoadingProjects(false);
+    }
+  }, []);
+
+  const loadInventory = useCallback(async () => {
+    try {
+      const res = await fetch("/api/taller/inventory", { cache: "no-store" });
+      if (res.status === 401) {
+        setAuth((prev) => ({ ...prev, authenticated: false }));
+        return;
+      }
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Error cargando bodega.");
+      setInventory(data.items ?? []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error cargando bodega.");
     }
   }, []);
 
@@ -100,7 +122,7 @@ export function TallerApp() {
         dbConfigured: Boolean(data.dbConfigured),
       });
       if (data.authenticated) {
-        await loadProjects();
+        await Promise.all([loadProjects(), loadInventory()]);
       }
     } catch {
       setAuth({
@@ -110,7 +132,7 @@ export function TallerApp() {
         dbConfigured: false,
       });
     }
-  }, [loadProjects]);
+  }, [loadProjects, loadInventory]);
 
   useEffect(() => {
     void checkSession();
@@ -120,10 +142,12 @@ export function TallerApp() {
     await fetch("/api/taller/auth", { method: "DELETE" });
     setActiveProject(null);
     setProjects([]);
+    setInventory([]);
     setAuth((prev) => ({ ...prev, authenticated: false }));
   };
 
   const openCloneModal = (source: ProjectSummary) => {
+    setActiveTab("proyectos");
     setCloneFromId(source.id);
     setNewName(`${source.name} (Copia)`);
     setNewNotes(source.notes);
@@ -204,7 +228,7 @@ export function TallerApp() {
                 ToonLab · Taller Privado
               </h1>
               <p className="text-[11px] text-[#9d98b4]">
-                Materiales y presupuestos por proyecto
+                Presupuestos, materiales y bodega
               </p>
             </div>
           </div>
@@ -235,6 +259,37 @@ export function TallerApp() {
             </button>
           </div>
         </div>
+
+        {/* Navegación Proyectos / Bodega */}
+        <div className="max-w-4xl mx-auto px-4 pb-3 flex gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveTab("proyectos")}
+            className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold border transition ${
+              activeTab === "proyectos"
+                ? "bg-[#c8c3f2] text-[#010103] border-[#c8c3f2]"
+                : "bg-white/5 text-[#9d98b4] border-white/10 hover:text-white"
+            }`}
+          >
+            <FolderKanban className="w-3.5 h-3.5" />
+            Proyectos ({projects.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab("bodega");
+              void loadInventory();
+            }}
+            className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold border transition ${
+              activeTab === "bodega"
+                ? "bg-[#c8c3f2] text-[#010103] border-[#c8c3f2]"
+                : "bg-white/5 text-[#9d98b4] border-white/10 hover:text-white"
+            }`}
+          >
+            <Package className="w-3.5 h-3.5" />
+            Bodega ({inventory.length})
+          </button>
+        </div>
       </header>
 
       <main className="max-w-4xl mx-auto px-4 pt-5 space-y-5">
@@ -244,16 +299,22 @@ export function TallerApp() {
           </div>
         )}
 
-        {activeProject ? (
+        {activeTab === "bodega" ? (
+          <BodegaView items={inventory} onReload={loadInventory} />
+        ) : activeProject ? (
           <ProjectDetail
             project={activeProject}
+            inventory={inventory}
             onBack={() => {
               setActiveProject(null);
               void loadProjects();
             }}
             onReload={async () => {
-              await loadProjectDetail(activeProject.id);
-              await loadProjects();
+              await Promise.all([
+                loadProjectDetail(activeProject.id),
+                loadProjects(),
+                loadInventory(),
+              ]);
             }}
             onClone={(p) => openCloneModal(p)}
             onDeleted={() => {

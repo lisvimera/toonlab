@@ -23,10 +23,28 @@ export interface MaterialItem {
   quantityNeeded: number;
   unit: string;
   status: MaterialStatus;
+  unitEstimatedCost: number;
+  unitActualCost: number;
   estimatedCost: number;
   actualCost: number;
+  supplier: string;
+  inventoryItemId: string | null;
   notes: string;
   purchasedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface InventoryItem {
+  id: string;
+  name: string;
+  category: MaterialCategory;
+  quantityAvailable: number;
+  unit: string;
+  unitCost: number;
+  supplier: string;
+  lastPurchasedAt: string | null;
+  notes: string;
   createdAt: string;
   updatedAt: string;
 }

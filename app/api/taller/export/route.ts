@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { exportAllData } from "@/lib/taller/db";
+import { computeLineTotal, exportAllData } from "@/lib/taller/db";
 import { handleApiError, requireTallerSession } from "@/lib/taller/api-helpers";
 
 function csvCell(value: unknown): string {
@@ -14,11 +14,52 @@ export async function GET(req: Request) {
   if (authError) return authError;
 
   const { searchParams } = new URL(req.url);
-  const format = searchParams.get("format") === "csv" ? "csv" : "json";
+  const format = searchParams.get("format") ?? "json";
   const dateTag = new Date().toISOString().slice(0, 10);
 
   try {
-    const projects = await exportAllData();
+    const { projects, inventory } = await exportAllData();
+
+    if (format === "inventory-csv") {
+      const headers = [
+        "Material",
+        "Categoría",
+        "Disponible",
+        "Unidad",
+        "Costo Unitario",
+        "Valor Total Stock",
+        "Dónde se compró",
+        "Última Compra",
+        "Notas",
+      ];
+      const lines = [headers.map(csvCell).join(",")];
+      for (const item of inventory) {
+        lines.push(
+          [
+            item.name,
+            item.category,
+            item.quantityAvailable,
+            item.unit,
+            item.unitCost,
+            computeLineTotal(item.quantityAvailable, item.unitCost),
+            item.supplier,
+            item.lastPurchasedAt ?? "",
+            item.notes,
+          ]
+            .map(csvCell)
+            .join(",")
+        );
+      }
+
+      return new NextResponse(`\uFEFF${lines.join("\r\n")}`, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/csv; charset=utf-8",
+          "Content-Disposition": `attachment; filename="toonlab-bodega-${dateTag}.csv"`,
+          "Cache-Control": "no-store",
+        },
+      });
+    }
 
     if (format === "csv") {
       const headers = [
@@ -30,8 +71,11 @@ export async function GET(req: Request) {
         "Cantidad Necesaria",
         "Unidad",
         "Estado Material",
-        "Costo Estimado",
-        "Costo Real",
+        "Valor Unit. Estimado",
+        "Total Estimado",
+        "Valor Unit. Real",
+        "Total Real",
+        "Dónde se compró",
         "Fecha Compra",
         "Notas",
       ];
@@ -44,6 +88,9 @@ export async function GET(req: Request) {
               proj.name,
               proj.status,
               proj.targetBudget,
+              "",
+              "",
+              "",
               "",
               "",
               "",
@@ -70,8 +117,11 @@ export async function GET(req: Request) {
               mat.quantityNeeded,
               mat.unit,
               mat.status,
+              mat.unitEstimatedCost,
               mat.estimatedCost,
+              mat.unitActualCost,
               mat.actualCost,
+              mat.supplier,
               mat.purchasedAt ?? "",
               mat.notes,
             ]
@@ -81,9 +131,7 @@ export async function GET(req: Request) {
         }
       }
 
-      // BOM UTF-8 para que Excel abra tildes correctamente.
-      const csvContent = `\uFEFF${lines.join("\r\n")}`;
-      return new NextResponse(csvContent, {
+      return new NextResponse(`\uFEFF${lines.join("\r\n")}`, {
         status: 200,
         headers: {
           "Content-Type": "text/csv; charset=utf-8",
@@ -94,7 +142,7 @@ export async function GET(req: Request) {
     }
 
     const payload = JSON.stringify(
-      { exportedAt: new Date().toISOString(), projects },
+      { exportedAt: new Date().toISOString(), projects, inventory },
       null,
       2
     );
@@ -102,7 +150,7 @@ export async function GET(req: Request) {
       status: 200,
       headers: {
         "Content-Type": "application/json; charset=utf-8",
-        "Content-Disposition": `attachment; filename="toonlab-presupuestos-${dateTag}.json"`,
+        "Content-Disposition": `attachment; filename="toonlab-respaldo-${dateTag}.json"`,
         "Cache-Control": "no-store",
       },
     });

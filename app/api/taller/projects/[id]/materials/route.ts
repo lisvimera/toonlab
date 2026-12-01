@@ -1,4 +1,4 @@
-import { addMaterial } from "@/lib/taller/db";
+import { addMaterial, InsufficientStockError } from "@/lib/taller/db";
 import {
   handleApiError,
   jsonNoStore,
@@ -20,8 +20,13 @@ export async function POST(req: Request, context: RouteContext) {
     quantityNeeded?: number;
     unit?: string;
     status?: MaterialStatus;
-    estimatedCost?: number;
-    actualCost?: number;
+    unitEstimatedCost?: number;
+    unitActualCost?: number;
+    supplier?: string;
+    inventoryItemId?: string | null;
+    deductFromInventory?: boolean;
+    saveToInventory?: boolean;
+    inventoryStockQty?: number;
     notes?: string;
     purchasedAt?: string | null;
   }>(req);
@@ -40,8 +45,13 @@ export async function POST(req: Request, context: RouteContext) {
       quantityNeeded: body.quantityNeeded,
       unit: body.unit,
       status: body.status,
-      estimatedCost: body.estimatedCost,
-      actualCost: body.actualCost,
+      unitEstimatedCost: body.unitEstimatedCost,
+      unitActualCost: body.unitActualCost,
+      supplier: body.supplier,
+      inventoryItemId: body.inventoryItemId,
+      deductFromInventory: body.deductFromInventory,
+      saveToInventory: body.saveToInventory,
+      inventoryStockQty: body.inventoryStockQty,
       notes: body.notes,
       purchasedAt: body.purchasedAt,
     });
@@ -50,6 +60,9 @@ export async function POST(req: Request, context: RouteContext) {
     }
     return jsonNoStore({ material }, 201);
   } catch (err) {
+    if (err instanceof InsufficientStockError) {
+      return jsonNoStore({ error: err.message }, 409);
+    }
     return handleApiError(err, "No se pudo agregar el material.");
   }
 }

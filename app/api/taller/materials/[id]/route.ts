@@ -20,8 +20,9 @@ export async function PATCH(req: Request, context: RouteContext) {
     quantityNeeded?: number;
     unit?: string;
     status?: MaterialStatus;
-    estimatedCost?: number;
-    actualCost?: number;
+    unitEstimatedCost?: number;
+    unitActualCost?: number;
+    supplier?: string;
     notes?: string;
     purchasedAt?: string | null;
   }>(req);
