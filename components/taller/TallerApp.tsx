@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
+  CheckCircle2,
   Copy,
   Download,
   FolderKanban,
@@ -47,6 +48,10 @@ export function TallerApp() {
   >([]);
   const [activeProject, setActiveProject] =
     useState<ProjectWithMaterials | null>(null);
+  const [statusFilter, setStatusFilter] = useState<"todos" | ProjectStatus>(
+    "todos"
+  );
+  const [statusBusyId, setStatusBusyId] = useState<string | null>(null);
   const [loadingProjects, setLoadingProjects] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -162,6 +167,27 @@ export function TallerApp() {
     setNewHours(source.estimatedHours > 0 ? String(source.estimatedHours) : "");
     setActiveProject(null);
     setShowCreateForm(true);
+  };
+
+  const handleQuickToggleStatus = async (proj: ProjectSummary) => {
+    const nextStatus: ProjectStatus =
+      proj.status === "finalizado" ? "en_curso" : "finalizado";
+    setStatusBusyId(proj.id);
+    setError(null);
+    try {
+      const res = await fetch(`/api/taller/projects/${proj.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "No se pudo cambiar estado.");
+      await Promise.all([loadProjects(), loadInventory()]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error cambiando estado.");
+    } finally {
+      setStatusBusyId(null);
+    }
   };
 
   const handleCreateProject = async (e: React.FormEvent) => {
@@ -431,8 +457,8 @@ export function TallerApp() {
                     className="w-full rounded-xl border border-white/15 bg-black/70 px-3 py-2.5 text-sm text-white"
                   >
                     <option value="en_curso">En curso</option>
+                    <option value="finalizado">Terminado</option>
                     <option value="plantilla">Guardar solo como plantilla</option>
-                    <option value="finalizado">Finalizado</option>
                   </select>
                 </div>
 
@@ -486,6 +512,42 @@ export function TallerApp() {
               </form>
             )}
 
+            {/* Filtros por estado de proyecto */}
+            {projects.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(
+                  [
+                    ["todos", `Todos (${projects.length})`],
+                    [
+                      "en_curso",
+                      `En curso (${projects.filter((p) => p.status === "en_curso").length})`,
+                    ],
+                    [
+                      "finalizado",
+                      `Terminados (${projects.filter((p) => p.status === "finalizado").length})`,
+                    ],
+                    [
+                      "plantilla",
+                      `Plantillas (${projects.filter((p) => p.status === "plantilla").length})`,
+                    ],
+                  ] as const
+                ).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setStatusFilter(key)}
+                    className={`rounded-full px-3 py-1.5 text-xs font-medium border transition ${
+                      statusFilter === key
+                        ? "bg-[#c8c3f2] text-[#010103] border-[#c8c3f2]"
+                        : "bg-white/5 text-[#9d98b4] border-white/10 hover:text-white"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+
             {loadingProjects && projects.length === 0 ? (
               <div className="py-12 flex justify-center text-[#9d98b4]">
                 <Loader2 className="w-6 h-6 animate-spin" />
@@ -496,7 +558,11 @@ export function TallerApp() {
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                {projects.map((proj) => {
+                {projects
+                  .filter((p) =>
+                    statusFilter === "todos" ? true : p.status === statusFilter
+                  )
+                  .map((proj) => {
                   const meta = PROJECT_STATUS_META[proj.status];
                   const matPct =
                     proj.totalItems > 0
@@ -560,15 +626,34 @@ export function TallerApp() {
                         </div>
                       </button>
 
-                      <div className="flex items-center justify-between border-t border-white/8 pt-3 text-xs">
-                        <button
-                          type="button"
-                          onClick={() => openCloneModal(proj)}
-                          className="inline-flex items-center gap-1 text-[#c8c3f2] hover:underline"
-                        >
-                          <Copy className="w-3.5 h-3.5" />
-                          Duplicar como plantilla
-                        </button>
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/8 pt-3 text-xs">
+                        <div className="flex items-center gap-3">
+                          <button
+                            type="button"
+                            disabled={statusBusyId === proj.id}
+                            onClick={() => void handleQuickToggleStatus(proj)}
+                            className={`inline-flex items-center gap-1 font-medium transition ${
+                              proj.status === "finalizado"
+                                ? "text-amber-300 hover:text-amber-200"
+                                : "text-emerald-300 hover:text-emerald-200"
+                            }`}
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            {statusBusyId === proj.id
+                              ? "..."
+                              : proj.status === "finalizado"
+                                ? "Reabrir"
+                                : "Marcar terminado"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openCloneModal(proj)}
+                            className="inline-flex items-center gap-1 text-[#c8c3f2] hover:underline"
+                          >
+                            <Copy className="w-3.5 h-3.5" />
+                            Plantilla
+                          </button>
+                        </div>
                         <button
                           type="button"
                           onClick={() => void loadProjectDetail(proj.id)}

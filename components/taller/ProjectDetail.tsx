@@ -351,6 +351,26 @@ export function ProjectDetail({
     }
   };
 
+  const handleQuickProjectStatus = async (nextStatus: ProjectStatus) => {
+    setBusyId("toggle-status");
+    setError(null);
+    try {
+      const res = await fetch(`/api/taller/projects/${project.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "No se pudo cambiar el estado.");
+      setProjStatus(nextStatus);
+      await onReload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error cambiando estado.");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const handleDeleteProject = async () => {
     if (
       !window.confirm(
@@ -405,7 +425,28 @@ export function ProjectDetail({
           Proyectos
         </button>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <button
+            type="button"
+            disabled={busyId === "toggle-status"}
+            onClick={() =>
+              void handleQuickProjectStatus(
+                project.status === "finalizado" ? "en_curso" : "finalizado"
+              )
+            }
+            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium transition ${
+              project.status === "finalizado"
+                ? "border-amber-400/35 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25"
+                : "border-emerald-400/35 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
+            }`}
+          >
+            <CheckCircle2 className="w-3.5 h-3.5" />
+            {busyId === "toggle-status"
+              ? "..."
+              : project.status === "finalizado"
+                ? "Reabrir"
+                : "Marcar terminado"}
+          </button>
           <button
             type="button"
             onClick={() => onClone(project)}
@@ -490,7 +531,7 @@ export function ProjectDetail({
                 className="w-full rounded-xl border border-white/15 bg-black/70 px-3 py-2 text-sm text-white"
               >
                 <option value="en_curso">En curso</option>
-                <option value="finalizado">Finalizado</option>
+                <option value="finalizado">Terminado</option>
                 <option value="plantilla">Plantilla</option>
               </select>
             </div>
