@@ -682,19 +682,19 @@ export function TallerApp() {
                               {proj.profitMarginPct}%
                             </p>
                           </div>
-                          <div className="rounded-xl bg-black/40 border border-white/8 p-2.5">
-                            <p className="text-[10px] text-[#9d98b4]">
-                              Materiales / Sugerido
+                          <div className="rounded-xl bg-emerald-500/10 border border-emerald-400/30 p-2.5 flex flex-col justify-center">
+                            <p className="text-[10px] font-medium text-emerald-200/80">
+                              Total proyecto
                             </p>
                             <p
-                              className={`font-semibold mt-0.5 ${
+                              className={`text-base font-bold mt-0.5 ${
                                 overBudget ? "text-rose-300" : "text-emerald-300"
                               }`}
                             >
-                              {formatMoney(proj.totalActual)}
+                              {formatMoney(pricing.suggestedTotal)}
                             </p>
-                            <p className="text-[10px] text-[#c8c3f2]">
-                              Sugerido: {formatMoney(pricing.suggestedTotal)}
+                            <p className="text-[10px] text-emerald-100/60">
+                              Estimado
                             </p>
                           </div>
                         </div>
