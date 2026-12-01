@@ -1,0 +1,1039 @@
+"use client";
+
+import { useState } from "react";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  ClipboardList,
+  Copy,
+  Edit3,
+  Loader2,
+  Plus,
+  ShoppingBag,
+  Sparkles,
+  Trash2,
+  Wrench,
+} from "lucide-react";
+import {
+  FORGOTTEN_MATERIAL_SUGGESTIONS,
+  MATERIAL_CATEGORIES,
+  MaterialCategory,
+  MaterialItem,
+  MaterialStatus,
+  ProjectStatus,
+  ProjectWithMaterials,
+} from "@/lib/taller/types";
+import {
+  formatMoney,
+  MATERIAL_STATUS_META,
+  PROJECT_STATUS_META,
+} from "@/lib/taller/format";
+
+interface ProjectDetailProps {
+  project: ProjectWithMaterials;
+  onBack: () => void;
+  onReload: () => Promise<void>;
+  onClone: (project: ProjectWithMaterials) => void;
+  onDeleted: () => void;
+}
+
+const STATUS_ORDER: MaterialStatus[] = ["por_comprar", "en_taller", "comprado"];
+
+export function ProjectDetail({
+  project,
+  onBack,
+  onReload,
+  onClone,
+  onDeleted,
+}: ProjectDetailProps) {
+  const [filterStatus, setFilterStatus] = useState<MaterialStatus | "todos">(
+    "todos"
+  );
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [showChecklist, setShowChecklist] = useState(false);
+  const [editingProject, setEditingProject] = useState(false);
+  const [editingMaterialId, setEditingMaterialId] = useState<string | null>(
+    null
+  );
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  // Estado formulario nuevo material
+  const [matName, setMatName] = useState("");
+  const [matCategory, setMatCategory] =
+    useState<MaterialCategory>("Consumibles");
+  const [matQty, setMatQty] = useState("1");
+  const [matUnit, setMatUnit] = useState("und");
+  const [matStatus, setMatStatus] = useState<MaterialStatus>("por_comprar");
+  const [matEstCost, setMatEstCost] = useState("");
+  const [matActCost, setMatActCost] = useState("");
+  const [matNotes, setMatNotes] = useState("");
+
+  // Estado edición proyecto
+  const [projName, setProjName] = useState(project.name);
+  const [projStatus, setProjStatus] = useState<ProjectStatus>(project.status);
+  const [projBudget, setProjBudget] = useState(String(project.targetBudget));
+  const [projHours, setProjHours] = useState(String(project.estimatedHours));
+  const [projEnd, setProjEnd] = useState(project.targetEndDate ?? "");
+  const [projNotes, setProjNotes] = useState(project.notes);
+
+  // Estado edición rápida de material
+  const [editMatName, setEditMatName] = useState("");
+  const [editMatCategory, setEditMatCategory] =
+    useState<MaterialCategory>("Otro");
+  const [editMatQty, setEditMatQty] = useState("1");
+  const [editMatUnit, setEditMatUnit] = useState("und");
+  const [editMatEst, setEditMatEst] = useState("0");
+  const [editMatAct, setEditMatAct] = useState("0");
+  const [editMatNotes, setEditMatNotes] = useState("");
+
+  const filteredMaterials = project.materials.filter((m) =>
+    filterStatus === "todos" ? true : m.status === filterStatus
+  );
+
+  const budgetUsagePct =
+    project.targetBudget > 0
+      ? Math.min(
+          100,
+          Math.round((project.totalActual / project.targetBudget) * 100)
+        )
+      : 0;
+  const overBudget =
+    project.targetBudget > 0 && project.totalActual > project.targetBudget;
+
+  const materialProgressPct =
+    project.totalItems > 0
+      ? Math.round((project.readyItems / project.totalItems) * 100)
+      : 0;
+
+  const existingNamesLower = new Set(
+    project.materials.map((m) => m.name.toLowerCase())
+  );
+
+  const handleAddMaterial = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!matName.trim()) return;
+    setError(null);
+    setBusyId("add-material");
+
+    try {
+      const estNum = Number(matEstCost || 0);
+      const actNum =
+        matStatus === "comprado" && !matActCost && estNum > 0
+          ? estNum
+          : Number(matActCost || 0);
+
+      const res = await fetch(`/api/taller/projects/${project.id}/materials`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: matName,
+          category: matCategory,
+          quantityNeeded: Number(matQty || 1),
+          unit: matUnit || "und",
+          status: matStatus,
+          estimatedCost: estNum,
+          actualCost: actNum,
+          notes: matNotes,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "No se pudo agregar.");
+
+      setMatName("");
+      setMatQty("1");
+      setMatUnit("und");
+      setMatEstCost("");
+      setMatActCost("");
+      setMatNotes("");
+      setShowAddForm(false);
+      await onReload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error al agregar.");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleAddChecklistItem = async (
+    suggestion: (typeof FORGOTTEN_MATERIAL_SUGGESTIONS)[number]
+  ) => {
+    setError(null);
+    setBusyId(`suggest-${suggestion.name}`);
+    try {
+      const res = await fetch(`/api/taller/projects/${project.id}/materials`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: suggestion.name,
+          category: suggestion.category,
+          quantityNeeded: 1,
+          unit: suggestion.unit,
+          status: "por_comprar",
+          estimatedCost: 0,
+          actualCost: 0,
+          notes: suggestion.notes,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "No se pudo agregar.");
+      await onReload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error al agregar.");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleCycleMaterialStatus = async (mat: MaterialItem) => {
+    const nextIdx =
+      (STATUS_ORDER.indexOf(mat.status) + 1) % STATUS_ORDER.length;
+    const nextStatus = STATUS_ORDER[nextIdx];
+    const nextActualCost =
+      nextStatus === "comprado" && mat.actualCost === 0 && mat.estimatedCost > 0
+        ? mat.estimatedCost
+        : mat.actualCost;
+
+    setBusyId(mat.id);
+    setError(null);
+    try {
+      const res = await fetch(`/api/taller/materials/${mat.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          status: nextStatus,
+          actualCost: nextActualCost,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "No se pudo actualizar.");
+      await onReload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error al actualizar.");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const startEditMaterial = (mat: MaterialItem) => {
+    setEditingMaterialId(mat.id);
+    setEditMatName(mat.name);
+    setEditMatCategory(mat.category);
+    setEditMatQty(String(mat.quantityNeeded));
+    setEditMatUnit(mat.unit);
+    setEditMatEst(String(mat.estimatedCost));
+    setEditMatAct(String(mat.actualCost));
+    setEditMatNotes(mat.notes);
+  };
+
+  const handleSaveMaterialEdit = async (id: string) => {
+    setBusyId(id);
+    setError(null);
+    try {
+      const res = await fetch(`/api/taller/materials/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: editMatName,
+          category: editMatCategory,
+          quantityNeeded: Number(editMatQty || 1),
+          unit: editMatUnit || "und",
+          estimatedCost: Number(editMatEst || 0),
+          actualCost: Number(editMatAct || 0),
+          notes: editMatNotes,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "No se pudo guardar.");
+      setEditingMaterialId(null);
+      await onReload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error al guardar.");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleDeleteMaterial = async (mat: MaterialItem) => {
+    if (!window.confirm(`¿Eliminar "${mat.name}" de este proyecto?`)) return;
+    setBusyId(mat.id);
+    setError(null);
+    try {
+      const res = await fetch(`/api/taller/materials/${mat.id}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) throw new Error("No se pudo eliminar.");
+      await onReload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error al eliminar.");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleSaveProject = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusyId("save-project");
+    setError(null);
+    try {
+      const res = await fetch(`/api/taller/projects/${project.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: projName,
+          status: projStatus,
+          targetBudget: Number(projBudget || 0),
+          estimatedHours: Number(projHours || 0),
+          targetEndDate: projEnd || null,
+          notes: projNotes,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "No se pudo actualizar.");
+      setEditingProject(false);
+      await onReload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error al guardar.");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleDeleteProject = async () => {
+    if (
+      !window.confirm(
+        `¿Eliminar por completo "${project.name}" y todos sus materiales?`
+      )
+    ) {
+      return;
+    }
+    setBusyId("delete-project");
+    try {
+      const res = await fetch(`/api/taller/projects/${project.id}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) throw new Error("No se pudo eliminar el proyecto.");
+      onDeleted();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error al eliminar.");
+      setBusyId(null);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Navegación superior */}
+      <div className="flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={onBack}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-white/12 bg-white/5 px-3 py-2 text-xs font-medium text-white hover:bg-white/10"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Proyectos
+        </button>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onClone(project)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#c8c3f2]/30 bg-[#c8c3f2]/10 px-3 py-2 text-xs font-medium text-[#c8c3f2] hover:bg-[#c8c3f2]/20"
+          >
+            <Copy className="w-3.5 h-3.5" />
+            Usar de plantilla
+          </button>
+          <button
+            type="button"
+            onClick={() => setEditingProject((v) => !v)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/12 bg-white/5 px-3 py-2 text-xs font-medium text-white hover:bg-white/10"
+          >
+            <Edit3 className="w-3.5 h-3.5" />
+            Editar
+          </button>
+        </div>
+      </div>
+
+      {error && (
+        <div className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-200">
+          {error}
+        </div>
+      )}
+
+      {/* Cabecera de proyecto */}
+      <div className="rounded-2xl border border-white/12 bg-[#0e0d14] p-4 sm:p-5 space-y-3">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className="text-lg sm:text-xl font-semibold text-white">
+                {project.name}
+              </h2>
+              <span
+                className={`text-[11px] font-medium px-2.5 py-0.5 rounded-full border ${PROJECT_STATUS_META[project.status].badgeClass}`}
+              >
+                {PROJECT_STATUS_META[project.status].label}
+              </span>
+            </div>
+            {project.notes && (
+              <p className="mt-1 text-xs text-[#9d98b4] leading-relaxed">
+                {project.notes}
+              </p>
+            )}
+          </div>
+
+          <div className="text-right text-[11px] text-[#9d98b4] space-y-0.5">
+            {project.targetEndDate && (
+              <p>Meta entrega: {project.targetEndDate}</p>
+            )}
+            {project.estimatedHours > 0 && (
+              <p>Tiempo est.: {project.estimatedHours} h</p>
+            )}
+          </div>
+        </div>
+
+        {/* Formulario edición proyecto */}
+        {editingProject && (
+          <form
+            onSubmit={handleSaveProject}
+            className="pt-3 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-3"
+          >
+            <div className="sm:col-span-2">
+              <label className="block text-[11px] text-[#9d98b4] mb-1">
+                Nombre del proyecto
+              </label>
+              <input
+                value={projName}
+                onChange={(e) => setProjName(e.target.value)}
+                required
+                className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-sm text-white"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] text-[#9d98b4] mb-1">
+                Estado
+              </label>
+              <select
+                value={projStatus}
+                onChange={(e) => setProjStatus(e.target.value as ProjectStatus)}
+                className="w-full rounded-xl border border-white/15 bg-black/70 px-3 py-2 text-sm text-white"
+              >
+                <option value="en_curso">En curso</option>
+                <option value="finalizado">Finalizado</option>
+                <option value="plantilla">Plantilla</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[11px] text-[#9d98b4] mb-1">
+                Presupuesto tope (COP)
+              </label>
+              <input
+                type="number"
+                min="0"
+                step="500"
+                value={projBudget}
+                onChange={(e) => setProjBudget(e.target.value)}
+                className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-sm text-white"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] text-[#9d98b4] mb-1">
+                Horas estimadas
+              </label>
+              <input
+                type="number"
+                min="0"
+                step="0.5"
+                value={projHours}
+                onChange={(e) => setProjHours(e.target.value)}
+                className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-sm text-white"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] text-[#9d98b4] mb-1">
+                Fecha meta entrega
+              </label>
+              <input
+                type="date"
+                value={projEnd}
+                onChange={(e) => setProjEnd(e.target.value)}
+                className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-sm text-white"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="block text-[11px] text-[#9d98b4] mb-1">
+                Notas
+              </label>
+              <textarea
+                rows={2}
+                value={projNotes}
+                onChange={(e) => setProjNotes(e.target.value)}
+                className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-sm text-white"
+              />
+            </div>
+
+            <div className="sm:col-span-2 flex items-center justify-between gap-2 pt-1">
+              <button
+                type="button"
+                onClick={handleDeleteProject}
+                disabled={busyId === "delete-project"}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-400/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300 hover:bg-rose-500/20"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                Eliminar proyecto
+              </button>
+
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingProject(false)}
+                  className="rounded-xl border border-white/12 px-3 py-2 text-xs text-[#9d98b4]"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={busyId === "save-project"}
+                  className="rounded-xl bg-[#c8c3f2] text-[#010103] font-semibold px-4 py-2 text-xs"
+                >
+                  {busyId === "save-project" ? "Guardando..." : "Guardar"}
+                </button>
+              </div>
+            </div>
+          </form>
+        )}
+
+        {/* Métricas de materiales necesarios y presupuesto */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+          <div className="rounded-xl border border-white/10 bg-black/40 p-3">
+            <p className="text-[11px] text-[#9d98b4]">Materiales listos</p>
+            <div className="mt-1 flex items-baseline justify-between">
+              <span className="text-lg font-semibold text-white">
+                {project.readyItems} / {project.totalItems}
+              </span>
+              <span className="text-xs text-rose-300">
+                {project.pendingItems} por comprar
+              </span>
+            </div>
+            <div className="mt-2 h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+              <div
+                className="h-full bg-[#c8c3f2] transition-all"
+                style={{ width: `${materialProgressPct}%` }}
+              />
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-white/10 bg-black/40 p-3">
+            <p className="text-[11px] text-[#9d98b4]">Gastado real</p>
+            <div className="mt-1 flex items-baseline justify-between">
+              <span
+                className={`text-lg font-semibold ${
+                  overBudget ? "text-rose-300" : "text-emerald-300"
+                }`}
+              >
+                {formatMoney(project.totalActual)}
+              </span>
+              {project.targetBudget > 0 && (
+                <span className="text-[11px] text-[#9d98b4]">
+                  Tope {formatMoney(project.targetBudget)}
+                </span>
+              )}
+            </div>
+            {project.targetBudget > 0 && (
+              <div className="mt-2 h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+                <div
+                  className={`h-full transition-all ${
+                    overBudget ? "bg-rose-400" : "bg-emerald-400"
+                  }`}
+                  style={{ width: `${budgetUsagePct}%` }}
+                />
+              </div>
+            )}
+          </div>
+
+          <div className="rounded-xl border border-white/10 bg-black/40 p-3">
+            <p className="text-[11px] text-[#9d98b4]">
+              Costo total estimado (lista)
+            </p>
+            <div className="mt-1 flex items-baseline justify-between">
+              <span className="text-lg font-semibold text-white">
+                {formatMoney(project.totalEstimated)}
+              </span>
+              <span className="text-[11px] text-[#9d98b4]">
+                Faltante est.:{" "}
+                {formatMoney(
+                  Math.max(0, project.totalEstimated - project.totalActual)
+                )}
+              </span>
+            </div>
+            <p className="mt-2 text-[11px] text-[#9d98b4]">
+              Incluye todos los ítems planeados
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Acciones de materiales */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {(
+            [
+              ["todos", `Todos (${project.totalItems})`],
+              ["por_comprar", `Por comprar (${project.pendingItems})`],
+              ["en_taller", "En taller"],
+              ["comprado", "Comprado"],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setFilterStatus(key)}
+              className={`rounded-full px-3 py-1.5 text-xs font-medium border transition ${
+                filterStatus === key
+                  ? "bg-[#c8c3f2] text-[#010103] border-[#c8c3f2]"
+                  : "bg-white/5 text-[#9d98b4] border-white/10 hover:text-white"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <button
+            type="button"
+            onClick={() => {
+              setShowChecklist((v) => !v);
+              setShowAddForm(false);
+            }}
+            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-xs font-medium text-white hover:bg-white/10"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-[#c8c3f2]" />
+            Checklist ocultos
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setShowAddForm((v) => !v);
+              setShowChecklist(false);
+            }}
+            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#c8c3f2] px-3.5 py-2.5 text-xs font-semibold text-[#010103] hover:bg-[#d8d4f7]"
+          >
+            <Plus className="w-4 h-4" />
+            Agregar material
+          </button>
+        </div>
+      </div>
+
+      {/* Checklist de materiales olvidados */}
+      {showChecklist && (
+        <div className="rounded-2xl border border-[#c8c3f2]/30 bg-[#12101c] p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-sm font-semibold text-white">
+                Materiales frecuentes que suelen olvidarse
+              </h3>
+              <p className="text-xs text-[#9d98b4]">
+                Toca uno para agregarlo como "Por comprar" al proyecto.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowChecklist(false)}
+              className="text-xs text-[#9d98b4] hover:text-white"
+            >
+              Cerrar
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {FORGOTTEN_MATERIAL_SUGGESTIONS.map((item) => {
+              const alreadyAdded = existingNamesLower.has(
+                item.name.toLowerCase()
+              );
+              const isBusy = busyId === `suggest-${item.name}`;
+              return (
+                <button
+                  key={item.name}
+                  type="button"
+                  disabled={alreadyAdded || isBusy}
+                  onClick={() => handleAddChecklistItem(item)}
+                  className="text-left rounded-xl border border-white/10 bg-black/40 p-3 hover:border-[#c8c3f2]/40 disabled:opacity-45 transition flex items-center justify-between gap-2"
+                >
+                  <div>
+                    <p className="text-xs font-medium text-white">
+                      {item.name}
+                    </p>
+                    <p className="text-[11px] text-[#9d98b4]">
+                      {item.category} · {item.notes}
+                    </p>
+                  </div>
+                  <span className="text-[11px] text-[#c8c3f2] shrink-0">
+                    {alreadyAdded ? "Agregado" : isBusy ? "..." : "+ Añadir"}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Formulario agregar material */}
+      {showAddForm && (
+        <form
+          onSubmit={handleAddMaterial}
+          className="rounded-2xl border border-white/15 bg-[#0e0d14] p-4 grid grid-cols-2 sm:grid-cols-6 gap-3"
+        >
+          <div className="col-span-2 sm:col-span-3">
+            <label className="block text-[11px] text-[#9d98b4] mb-1">
+              Material *
+            </label>
+            <input
+              value={matName}
+              onChange={(e) => setMatName(e.target.value)}
+              placeholder="Ej. Cúpula de vidrio, luces, porcelanicrón"
+              required
+              className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2.5 text-sm text-white"
+            />
+          </div>
+
+          <div className="col-span-2 sm:col-span-3">
+            <label className="block text-[11px] text-[#9d98b4] mb-1">
+              Categoría
+            </label>
+            <select
+              value={matCategory}
+              onChange={(e) =>
+                setMatCategory(e.target.value as MaterialCategory)
+              }
+              className="w-full rounded-xl border border-white/15 bg-black/70 px-3 py-2.5 text-sm text-white"
+            >
+              {MATERIAL_CATEGORIES.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="col-span-1 sm:col-span-1">
+            <label className="block text-[11px] text-[#9d98b4] mb-1">
+              Cantidad
+            </label>
+            <input
+              type="number"
+              min="0.01"
+              step="0.01"
+              value={matQty}
+              onChange={(e) => setMatQty(e.target.value)}
+              className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2.5 text-sm text-white"
+            />
+          </div>
+
+          <div className="col-span-1 sm:col-span-1">
+            <label className="block text-[11px] text-[#9d98b4] mb-1">
+              Unidad
+            </label>
+            <input
+              value={matUnit}
+              onChange={(e) => setMatUnit(e.target.value)}
+              placeholder="und / g / ml"
+              className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2.5 text-sm text-white"
+            />
+          </div>
+
+          <div className="col-span-2 sm:col-span-2">
+            <label className="block text-[11px] text-[#9d98b4] mb-1">
+              Estado
+            </label>
+            <select
+              value={matStatus}
+              onChange={(e) => setMatStatus(e.target.value as MaterialStatus)}
+              className="w-full rounded-xl border border-white/15 bg-black/70 px-3 py-2.5 text-sm text-white"
+            >
+              <option value="por_comprar">Por comprar</option>
+              <option value="en_taller">Ya tengo en taller</option>
+              <option value="comprado">Comprado</option>
+            </select>
+          </div>
+
+          <div className="col-span-1 sm:col-span-1">
+            <label className="block text-[11px] text-[#9d98b4] mb-1">
+              Estimado
+            </label>
+            <input
+              type="number"
+              min="0"
+              step="100"
+              value={matEstCost}
+              onChange={(e) => setMatEstCost(e.target.value)}
+              placeholder="0"
+              className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2.5 text-sm text-white"
+            />
+          </div>
+
+          <div className="col-span-1 sm:col-span-1">
+            <label className="block text-[11px] text-[#9d98b4] mb-1">
+              Pagado real
+            </label>
+            <input
+              type="number"
+              min="0"
+              step="100"
+              value={matActCost}
+              onChange={(e) => setMatActCost(e.target.value)}
+              placeholder="0"
+              className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2.5 text-sm text-white"
+            />
+          </div>
+
+          <div className="col-span-2 sm:col-span-6">
+            <label className="block text-[11px] text-[#9d98b4] mb-1">
+              Notas (tienda, marca o porción usada)
+            </label>
+            <input
+              value={matNotes}
+              onChange={(e) => setMatNotes(e.target.value)}
+              placeholder="Opcional"
+              className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-sm text-white"
+            />
+          </div>
+
+          <div className="col-span-2 sm:col-span-6 flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setShowAddForm(false)}
+              className="rounded-xl border border-white/12 px-3.5 py-2 text-xs text-[#9d98b4]"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              disabled={busyId === "add-material"}
+              className="rounded-xl bg-[#c8c3f2] text-[#010103] font-semibold px-4 py-2 text-xs flex items-center gap-1.5"
+            >
+              {busyId === "add-material" && (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              )}
+              Guardar material
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* Lista de materiales */}
+      <div className="space-y-2.5">
+        {filteredMaterials.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-white/15 p-8 text-center text-xs text-[#9d98b4]">
+            No hay materiales en esta vista. Usa &quot;Agregar material&quot; o
+            el &quot;Checklist ocultos&quot;.
+          </div>
+        ) : (
+          filteredMaterials.map((mat) => {
+            const isEditing = editingMaterialId === mat.id;
+            const isBusy = busyId === mat.id;
+            const meta = MATERIAL_STATUS_META[mat.status];
+
+            return (
+              <div
+                key={mat.id}
+                className="rounded-2xl border border-white/10 bg-[#0e0d14] p-3.5 sm:p-4 space-y-2.5"
+              >
+                {!isEditing ? (
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-sm font-medium text-white">
+                          {mat.name}
+                        </span>
+                        <span className="text-[11px] rounded-md bg-white/5 border border-white/10 px-2 py-0.5 text-[#9d98b4]">
+                          {mat.quantityNeeded} {mat.unit}
+                        </span>
+                        <span className="text-[11px] text-[#9d98b4]">
+                          · {mat.category}
+                        </span>
+                      </div>
+                      {mat.notes && (
+                        <p className="text-xs text-[#9d98b4]">{mat.notes}</p>
+                      )}
+                      {mat.purchasedAt && mat.status === "comprado" && (
+                        <p className="text-[11px] text-emerald-300/70">
+                          Comprado el {mat.purchasedAt}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                      <div className="text-left sm:text-right">
+                        <p className="text-sm font-semibold text-white">
+                          {formatMoney(mat.actualCost)}
+                        </p>
+                        <p className="text-[11px] text-[#9d98b4]">
+                          Est: {formatMoney(mat.estimatedCost)}
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => handleCycleMaterialStatus(mat)}
+                        title="Toca para cambiar estado"
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition active:scale-95 ${meta.badgeClass}`}
+                      >
+                        {mat.status === "por_comprar" && (
+                          <ShoppingBag className="w-3.5 h-3.5" />
+                        )}
+                        {mat.status === "en_taller" && (
+                          <Wrench className="w-3.5 h-3.5" />
+                        )}
+                        {mat.status === "comprado" && (
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                        )}
+                        {isBusy ? "..." : meta.label}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => startEditMaterial(mat)}
+                        aria-label={`Editar ${mat.name}`}
+                        className="p-2 rounded-lg border border-white/10 text-[#9d98b4] hover:text-white hover:bg-white/5"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => handleDeleteMaterial(mat)}
+                        aria-label={`Eliminar ${mat.name}`}
+                        className="p-2 rounded-lg border border-white/10 text-rose-300/80 hover:text-rose-200 hover:bg-rose-500/10"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
+                    <div className="col-span-2 sm:col-span-3">
+                      <label className="block text-[10px] text-[#9d98b4] mb-1">
+                        Nombre
+                      </label>
+                      <input
+                        value={editMatName}
+                        onChange={(e) => setEditMatName(e.target.value)}
+                        className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-2 text-xs text-white"
+                      />
+                    </div>
+                    <div className="col-span-2 sm:col-span-3">
+                      <label className="block text-[10px] text-[#9d98b4] mb-1">
+                        Categoría
+                      </label>
+                      <select
+                        value={editMatCategory}
+                        onChange={(e) =>
+                          setEditMatCategory(e.target.value as MaterialCategory)
+                        }
+                        className="w-full rounded-lg border border-white/15 bg-black/70 px-2.5 py-2 text-xs text-white"
+                      >
+                        {MATERIAL_CATEGORIES.map((cat) => (
+                          <option key={cat} value={cat}>
+                            {cat}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[10px] text-[#9d98b4] mb-1">
+                        Cantidad
+                      </label>
+                      <input
+                        type="number"
+                        min="0.01"
+                        step="0.01"
+                        value={editMatQty}
+                        onChange={(e) => setEditMatQty(e.target.value)}
+                        className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-2 text-xs text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] text-[#9d98b4] mb-1">
+                        Unidad
+                      </label>
+                      <input
+                        value={editMatUnit}
+                        onChange={(e) => setEditMatUnit(e.target.value)}
+                        className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-2 text-xs text-white"
+                      />
+                    </div>
+                    <div className="col-span-1 sm:col-span-2">
+                      <label className="block text-[10px] text-[#9d98b4] mb-1">
+                        Estimado
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        step="100"
+                        value={editMatEst}
+                        onChange={(e) => setEditMatEst(e.target.value)}
+                        className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-2 text-xs text-white"
+                      />
+                    </div>
+                    <div className="col-span-1 sm:col-span-2">
+                      <label className="block text-[10px] text-[#9d98b4] mb-1">
+                        Pagado real
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        step="100"
+                        value={editMatAct}
+                        onChange={(e) => setEditMatAct(e.target.value)}
+                        className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-2 text-xs text-white"
+                      />
+                    </div>
+                    <div className="col-span-2 sm:col-span-6">
+                      <label className="block text-[10px] text-[#9d98b4] mb-1">
+                        Notas
+                      </label>
+                      <input
+                        value={editMatNotes}
+                        onChange={(e) => setEditMatNotes(e.target.value)}
+                        className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-2 text-xs text-white"
+                      />
+                    </div>
+                    <div className="col-span-2 sm:col-span-6 flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setEditingMaterialId(null)}
+                        className="rounded-lg border border-white/12 px-3 py-1.5 text-xs text-[#9d98b4]"
+                      >
+                        Cancelar
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => handleSaveMaterialEdit(mat.id)}
+                        className="rounded-lg bg-[#c8c3f2] text-[#010103] font-semibold px-3.5 py-1.5 text-xs"
+                      >
+                        {isBusy ? "Guardando..." : "Guardar"}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Tip inferior */}
+      <p className="text-[11px] text-[#9d98b4] flex items-center gap-1.5 pt-1">
+        <ClipboardList className="w-3.5 h-3.5 shrink-0" />
+        Toca el botón de estado de cualquier material para alternar entre Por
+        comprar, En taller y Comprado.
+      </p>
+    </div>
+  );
+}

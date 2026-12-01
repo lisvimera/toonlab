@@ -1,0 +1,523 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import {
+  Copy,
+  Download,
+  FolderKanban,
+  Loader2,
+  LogOut,
+  Plus,
+} from "lucide-react";
+import {
+  ProjectStatus,
+  ProjectSummary,
+  ProjectWithMaterials,
+} from "@/lib/taller/types";
+import { formatMoney, PROJECT_STATUS_META } from "@/lib/taller/format";
+import { TallerLogin } from "./TallerLogin";
+import { ProjectDetail } from "./ProjectDetail";
+
+interface AuthState {
+  loading: boolean;
+  authenticated: boolean;
+  authConfigured: boolean;
+  dbConfigured: boolean;
+}
+
+export function TallerApp() {
+  const [auth, setAuth] = useState<AuthState>({
+    loading: true,
+    authenticated: false,
+    authConfigured: true,
+    dbConfigured: true,
+  });
+
+  const [projects, setProjects] = useState<ProjectSummary[]>([]);
+  const [activeProject, setActiveProject] =
+    useState<ProjectWithMaterials | null>(null);
+  const [loadingProjects, setLoadingProjects] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Modal crear / clonar proyecto
+  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newNotes, setNewNotes] = useState("");
+  const [newStatus, setNewStatus] = useState<ProjectStatus>("en_curso");
+  const [newBudget, setNewBudget] = useState("");
+  const [newHours, setNewHours] = useState("");
+  const [cloneFromId, setCloneFromId] = useState<string>("");
+  const [creating, setCreating] = useState(false);
+
+  const loadProjects = useCallback(async () => {
+    setLoadingProjects(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/taller/projects", { cache: "no-store" });
+      if (res.status === 401) {
+        setAuth((prev) => ({ ...prev, authenticated: false }));
+        return;
+      }
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "No se pudieron cargar.");
+      setProjects(data.projects ?? []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error cargando datos.");
+    } finally {
+      setLoadingProjects(false);
+    }
+  }, []);
+
+  const loadProjectDetail = useCallback(async (id: string) => {
+    setLoadingProjects(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/taller/projects/${id}`, {
+        cache: "no-store",
+      });
+      if (res.status === 401) {
+        setAuth((prev) => ({ ...prev, authenticated: false }));
+        return;
+      }
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Proyecto no encontrado.");
+      setActiveProject(data.project);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error cargando detalle.");
+    } finally {
+      setLoadingProjects(false);
+    }
+  }, []);
+
+  const checkSession = useCallback(async () => {
+    try {
+      const res = await fetch("/api/taller/auth", { cache: "no-store" });
+      const data = await res.json();
+      setAuth({
+        loading: false,
+        authenticated: Boolean(data.authenticated),
+        authConfigured: Boolean(data.authConfigured),
+        dbConfigured: Boolean(data.dbConfigured),
+      });
+      if (data.authenticated) {
+        await loadProjects();
+      }
+    } catch {
+      setAuth({
+        loading: false,
+        authenticated: false,
+        authConfigured: false,
+        dbConfigured: false,
+      });
+    }
+  }, [loadProjects]);
+
+  useEffect(() => {
+    void checkSession();
+  }, [checkSession]);
+
+  const handleLogout = async () => {
+    await fetch("/api/taller/auth", { method: "DELETE" });
+    setActiveProject(null);
+    setProjects([]);
+    setAuth((prev) => ({ ...prev, authenticated: false }));
+  };
+
+  const openCloneModal = (source: ProjectSummary) => {
+    setCloneFromId(source.id);
+    setNewName(`${source.name} (Copia)`);
+    setNewNotes(source.notes);
+    setNewStatus("en_curso");
+    setNewBudget(source.targetBudget > 0 ? String(source.targetBudget) : "");
+    setNewHours(source.estimatedHours > 0 ? String(source.estimatedHours) : "");
+    setActiveProject(null);
+    setShowCreateForm(true);
+  };
+
+  const handleCreateProject = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newName.trim().length < 2) return;
+    setCreating(true);
+    setError(null);
+
+    try {
+      const res = await fetch("/api/taller/projects", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: newName,
+          notes: newNotes,
+          status: newStatus,
+          targetBudget: Number(newBudget || 0),
+          estimatedHours: Number(newHours || 0),
+          cloneFromId: cloneFromId || null,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "No se pudo crear.");
+
+      setShowCreateForm(false);
+      setNewName("");
+      setNewNotes("");
+      setNewBudget("");
+      setNewHours("");
+      setCloneFromId("");
+      setActiveProject(data.project);
+      await loadProjects();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error al crear.");
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  if (auth.loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#010103] text-[#9d98b4]">
+        <Loader2 className="w-6 h-6 animate-spin" />
+      </div>
+    );
+  }
+
+  if (!auth.authenticated) {
+    return (
+      <TallerLogin
+        authConfigured={auth.authConfigured}
+        dbConfigured={auth.dbConfigured}
+        onSuccess={() => {
+          void checkSession();
+        }}
+      />
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#010103] text-[#f4f4f8] pb-14">
+      <header className="sticky top-0 z-20 border-b border-white/10 bg-[#010103]/90 backdrop-blur-md">
+        <div className="max-w-4xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <div className="h-9 w-9 rounded-xl bg-[#c8c3f2]/15 border border-[#c8c3f2]/30 flex items-center justify-center text-[#c8c3f2]">
+              <FolderKanban className="w-4 h-4" />
+            </div>
+            <div>
+              <h1 className="text-sm sm:text-base font-semibold text-white leading-tight">
+                ToonLab · Taller Privado
+              </h1>
+              <p className="text-[11px] text-[#9d98b4]">
+                Materiales y presupuestos por proyecto
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <a
+              href="/api/taller/export?format=csv"
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-white/12 bg-white/5 px-3 py-2 text-xs text-white hover:bg-white/10"
+            >
+              <Download className="w-3.5 h-3.5" />
+              CSV
+            </a>
+            <a
+              href="/api/taller/export?format=json"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/12 bg-white/5 px-3 py-2 text-xs text-white hover:bg-white/10"
+              title="Descargar respaldo completo"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Respaldo
+            </a>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/12 bg-white/5 px-3 py-2 text-xs text-[#9d98b4] hover:text-white"
+              title="Cerrar sesión"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-4xl mx-auto px-4 pt-5 space-y-5">
+        {error && (
+          <div className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
+            {error}
+          </div>
+        )}
+
+        {activeProject ? (
+          <ProjectDetail
+            project={activeProject}
+            onBack={() => {
+              setActiveProject(null);
+              void loadProjects();
+            }}
+            onReload={async () => {
+              await loadProjectDetail(activeProject.id);
+              await loadProjects();
+            }}
+            onClone={(p) => openCloneModal(p)}
+            onDeleted={() => {
+              setActiveProject(null);
+              void loadProjects();
+            }}
+          />
+        ) : (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-semibold text-white">
+                  Proyectos de manualidades
+                </h2>
+                <p className="text-xs text-[#9d98b4]">
+                  Planifica los materiales necesarios antes de comprar y usa
+                  proyectos pasados como plantilla.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setCloneFromId("");
+                  setNewName("");
+                  setNewNotes("");
+                  setNewBudget("");
+                  setNewHours("");
+                  setShowCreateForm((v) => !v);
+                }}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#c8c3f2] px-4 py-2.5 text-xs font-semibold text-[#010103] hover:bg-[#d8d4f7]"
+              >
+                <Plus className="w-4 h-4" />
+                Nuevo proyecto
+              </button>
+            </div>
+
+            {showCreateForm && (
+              <form
+                onSubmit={handleCreateProject}
+                className="rounded-2xl border border-[#c8c3f2]/30 bg-[#0e0d14] p-4 grid grid-cols-1 sm:grid-cols-2 gap-3"
+              >
+                <div className="sm:col-span-2">
+                  <label className="block text-[11px] text-[#9d98b4] mb-1">
+                    Nombre del proyecto *
+                  </label>
+                  <input
+                    value={newName}
+                    onChange={(e) => setNewName(e.target.value)}
+                    placeholder="Ej. Cúpula pareja gatos, diorama escritorio..."
+                    required
+                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2.5 text-sm text-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] text-[#9d98b4] mb-1">
+                    Copiar materiales desde (plantilla)
+                  </label>
+                  <select
+                    value={cloneFromId}
+                    onChange={(e) => setCloneFromId(e.target.value)}
+                    className="w-full rounded-xl border border-white/15 bg-black/70 px-3 py-2.5 text-sm text-white"
+                  >
+                    <option value="">Proyecto en blanco</option>
+                    {projects.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name} ({p.totalItems} materiales)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] text-[#9d98b4] mb-1">
+                    Presupuesto tope (COP)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="500"
+                    value={newBudget}
+                    onChange={(e) => setNewBudget(e.target.value)}
+                    placeholder="Ej. 50000"
+                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2.5 text-sm text-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] text-[#9d98b4] mb-1">
+                    Tipo / Estado
+                  </label>
+                  <select
+                    value={newStatus}
+                    onChange={(e) =>
+                      setNewStatus(e.target.value as ProjectStatus)
+                    }
+                    className="w-full rounded-xl border border-white/15 bg-black/70 px-3 py-2.5 text-sm text-white"
+                  >
+                    <option value="en_curso">En curso</option>
+                    <option value="plantilla">Guardar solo como plantilla</option>
+                    <option value="finalizado">Finalizado</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] text-[#9d98b4] mb-1">
+                    Horas estimadas de trabajo
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.5"
+                    value={newHours}
+                    onChange={(e) => setNewHours(e.target.value)}
+                    placeholder="Ej. 20"
+                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2.5 text-sm text-white"
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="block text-[11px] text-[#9d98b4] mb-1">
+                    Notas o medidas clave
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={newNotes}
+                    onChange={(e) => setNewNotes(e.target.value)}
+                    placeholder="Detalles para recordar en futuros proyectos"
+                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-sm text-white"
+                  />
+                </div>
+
+                <div className="sm:col-span-2 flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowCreateForm(false)}
+                    className="rounded-xl border border-white/12 px-3.5 py-2 text-xs text-[#9d98b4]"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={creating}
+                    className="rounded-xl bg-[#c8c3f2] text-[#010103] font-semibold px-4 py-2 text-xs flex items-center gap-1.5"
+                  >
+                    {creating && (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    )}
+                    Crear proyecto
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {loadingProjects && projects.length === 0 ? (
+              <div className="py-12 flex justify-center text-[#9d98b4]">
+                <Loader2 className="w-6 h-6 animate-spin" />
+              </div>
+            ) : projects.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-white/15 p-8 text-center text-xs text-[#9d98b4]">
+                Aún no tienes proyectos. Crea el primero con el botón superior.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                {projects.map((proj) => {
+                  const meta = PROJECT_STATUS_META[proj.status];
+                  const matPct =
+                    proj.totalItems > 0
+                      ? Math.round((proj.readyItems / proj.totalItems) * 100)
+                      : 0;
+                  const overBudget =
+                    proj.targetBudget > 0 &&
+                    proj.totalActual > proj.targetBudget;
+
+                  return (
+                    <div
+                      key={proj.id}
+                      className="rounded-2xl border border-white/12 bg-[#0e0d14] p-4 flex flex-col justify-between gap-4 hover:border-white/25 transition"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => void loadProjectDetail(proj.id)}
+                        className="text-left space-y-2.5 w-full"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <h3 className="text-base font-semibold text-white">
+                            {proj.name}
+                          </h3>
+                          <span
+                            className={`text-[11px] font-medium px-2.5 py-0.5 rounded-full border shrink-0 ${meta.badgeClass}`}
+                          >
+                            {meta.label}
+                          </span>
+                        </div>
+
+                        {proj.notes && (
+                          <p className="text-xs text-[#9d98b4] line-clamp-2">
+                            {proj.notes}
+                          </p>
+                        )}
+
+                        <div className="grid grid-cols-2 gap-2 pt-1 text-xs">
+                          <div className="rounded-xl bg-black/40 border border-white/8 p-2.5">
+                            <p className="text-[10px] text-[#9d98b4]">
+                              Materiales listos
+                            </p>
+                            <p className="font-semibold text-white mt-0.5">
+                              {proj.readyItems} / {proj.totalItems} ({matPct}%)
+                            </p>
+                          </div>
+                          <div className="rounded-xl bg-black/40 border border-white/8 p-2.5">
+                            <p className="text-[10px] text-[#9d98b4]">
+                              Gastado / Est.
+                            </p>
+                            <p
+                              className={`font-semibold mt-0.5 ${
+                                overBudget ? "text-rose-300" : "text-emerald-300"
+                              }`}
+                            >
+                              {formatMoney(proj.totalActual)}
+                            </p>
+                            <p className="text-[10px] text-[#9d98b4]">
+                              Est: {formatMoney(proj.totalEstimated)}
+                            </p>
+                          </div>
+                        </div>
+                      </button>
+
+                      <div className="flex items-center justify-between border-t border-white/8 pt-3 text-xs">
+                        <button
+                          type="button"
+                          onClick={() => openCloneModal(proj)}
+                          className="inline-flex items-center gap-1 text-[#c8c3f2] hover:underline"
+                        >
+                          <Copy className="w-3.5 h-3.5" />
+                          Duplicar como plantilla
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void loadProjectDetail(proj.id)}
+                          className="text-white font-medium hover:text-[#c8c3f2]"
+                        >
+                          Abrir lista →
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="sm:hidden flex justify-center pt-2">
+              <a
+                href="/api/taller/export?format=csv"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-white/12 bg-white/5 px-4 py-2 text-xs text-[#9d98b4]"
+              >
+                <Download className="w-3.5 h-3.5" />
+                Exportar tabla Excel (CSV)
+              </a>
+            </div>
+          </>
+        )}
+      </main>
+    </div>
+  );
+}
