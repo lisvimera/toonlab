@@ -10,6 +10,18 @@ export function formatMoney(amount: number): string {
   return copFormatter.format(Math.round(Number.isFinite(amount) ? amount : 0));
 }
 
+export function computeLaborCost(hours: number, hourlyRate: number): number {
+  const h = Math.max(0, Number.isFinite(hours) ? hours : 0);
+  const r = Math.max(0, Number.isFinite(hourlyRate) ? hourlyRate : 0);
+  return Math.round(h * r);
+}
+
+export const HOURLY_RATE_PRESETS = [
+  { label: "Inicial", rate: 10000 },
+  { label: "Intermedio", rate: 15000 },
+  { label: "Avanzado", rate: 22000 },
+] as const;
+
 export const PROJECT_STATUS_META: Record<
   ProjectStatus,
   { label: string; badgeClass: string }

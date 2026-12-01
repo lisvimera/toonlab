@@ -34,6 +34,7 @@ export async function PATCH(req: Request, context: RouteContext) {
     status?: ProjectStatus;
     targetBudget?: number;
     estimatedHours?: number;
+    hourlyRate?: number;
     startDate?: string | null;
     targetEndDate?: string | null;
   }>(req);

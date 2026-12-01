@@ -107,6 +107,7 @@ function mapProjectSummaryRow(row: Record<string, unknown>): ProjectSummary {
     status: (row.status as ProjectStatus) ?? "en_curso",
     targetBudget: Number(row.target_budget ?? 0),
     estimatedHours: Number(row.estimated_hours ?? 0),
+    hourlyRate: Number(row.hourly_rate ?? 10000),
     startDate: toIsoDate(row.start_date),
     targetEndDate: toIsoDate(row.target_end_date),
     createdAt: toIsoTimestamp(row.created_at),
@@ -139,12 +140,15 @@ export async function ensureSchema(): Promise<void> {
           status TEXT NOT NULL DEFAULT 'en_curso',
           target_budget INTEGER NOT NULL DEFAULT 0,
           estimated_hours NUMERIC(6,2) NOT NULL DEFAULT 0,
+          hourly_rate INTEGER NOT NULL DEFAULT 10000,
           start_date DATE,
           target_end_date DATE,
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
           updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )
       `;
+
+      await sql`ALTER TABLE taller_projects ADD COLUMN IF NOT EXISTS hourly_rate INTEGER NOT NULL DEFAULT 10000`;
 
       await sql`
         CREATE TABLE IF NOT EXISTS taller_materials (
@@ -370,6 +374,7 @@ export async function createProject(input: {
   status?: ProjectStatus;
   targetBudget?: number;
   estimatedHours?: number;
+  hourlyRate?: number;
   startDate?: string | null;
   targetEndDate?: string | null;
   cloneFromId?: string | null;
@@ -382,7 +387,7 @@ export async function createProject(input: {
 
   await sql`
     INSERT INTO taller_projects (
-      id, name, notes, status, target_budget, estimated_hours, start_date, target_end_date
+      id, name, notes, status, target_budget, estimated_hours, hourly_rate, start_date, target_end_date
     ) VALUES (
       ${id},
       ${input.name.trim()},
@@ -390,6 +395,7 @@ export async function createProject(input: {
       ${input.status ?? "en_curso"},
       ${Math.max(0, Math.round(input.targetBudget ?? 0))},
       ${Math.max(0, Number(input.estimatedHours ?? 0))},
+      ${Math.max(0, Math.round(input.hourlyRate ?? 10000))},
       ${input.startDate === undefined ? today : input.startDate},
       ${input.targetEndDate === undefined ? defaultEnd : input.targetEndDate}
     )
@@ -444,6 +450,7 @@ export async function updateProject(
     status: ProjectStatus;
     targetBudget: number;
     estimatedHours: number;
+    hourlyRate: number;
     startDate: string | null;
     targetEndDate: string | null;
   }>
@@ -461,6 +468,7 @@ export async function updateProject(
       status = ${patch.status ?? existing.status},
       target_budget = ${patch.targetBudget !== undefined ? Math.max(0, Math.round(patch.targetBudget)) : existing.targetBudget},
       estimated_hours = ${patch.estimatedHours !== undefined ? Math.max(0, Number(patch.estimatedHours)) : existing.estimatedHours},
+      hourly_rate = ${patch.hourlyRate !== undefined ? Math.max(0, Math.round(patch.hourlyRate)) : existing.hourlyRate},
       start_date = ${patch.startDate !== undefined ? patch.startDate : existing.startDate},
       target_end_date = ${patch.targetEndDate !== undefined ? patch.targetEndDate : existing.targetEndDate},
       updated_at = NOW()

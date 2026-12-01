@@ -68,6 +68,9 @@ export async function GET(req: Request) {
         "Proyecto",
         "Estado Proyecto",
         "Presupuesto Tope",
+        "Horas",
+        "Valor Hora",
+        "Mano de Obra",
         "Material",
         "Categoría",
         "Cantidad Necesaria",
@@ -84,12 +87,19 @@ export async function GET(req: Request) {
 
       const lines = [headers.map(csvCell).join(",")];
       for (const proj of projects) {
+        const laborCost = computeLineTotal(
+          proj.estimatedHours,
+          proj.hourlyRate
+        );
         if (proj.materials.length === 0) {
           lines.push(
             [
               proj.name,
               proj.status,
               proj.targetBudget,
+              proj.estimatedHours,
+              proj.hourlyRate,
+              laborCost,
               "",
               "",
               "",
@@ -114,6 +124,9 @@ export async function GET(req: Request) {
               proj.name,
               proj.status,
               proj.targetBudget,
+              proj.estimatedHours,
+              proj.hourlyRate,
+              laborCost,
               mat.name,
               mat.category,
               mat.quantityNeeded,

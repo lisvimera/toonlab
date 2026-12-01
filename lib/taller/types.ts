@@ -61,6 +61,7 @@ export interface ProjectSummary {
   status: ProjectStatus;
   targetBudget: number;
   estimatedHours: number;
+  hourlyRate: number;
   startDate: string | null;
   targetEndDate: string | null;
   createdAt: string;
