@@ -30,6 +30,7 @@ export async function POST(req: Request) {
     targetBudget?: number;
     estimatedHours?: number;
     hourlyRate?: number;
+    profitMarginPct?: number;
     startDate?: string | null;
     targetEndDate?: string | null;
     cloneFromId?: string | null;
@@ -50,6 +51,7 @@ export async function POST(req: Request) {
       targetBudget: body.targetBudget,
       estimatedHours: body.estimatedHours,
       hourlyRate: body.hourlyRate,
+      profitMarginPct: body.profitMarginPct,
       startDate: body.startDate,
       targetEndDate: body.targetEndDate,
       cloneFromId: body.cloneFromId,

@@ -16,11 +16,37 @@ export function computeLaborCost(hours: number, hourlyRate: number): number {
   return Math.round(h * r);
 }
 
+export function computeProjectPricing(
+  materialsCost: number,
+  hours: number,
+  hourlyRate: number,
+  marginPct: number
+): {
+  laborCost: number;
+  baseCost: number;
+  marginAmount: number;
+  suggestedTotal: number;
+} {
+  const mats = Math.max(0, Number.isFinite(materialsCost) ? materialsCost : 0);
+  const laborCost = computeLaborCost(hours, hourlyRate);
+  const baseCost = Math.round(mats + laborCost);
+  const pct = Math.max(0, Number.isFinite(marginPct) ? marginPct : 0);
+  const marginAmount = Math.round(baseCost * (pct / 100));
+  return {
+    laborCost,
+    baseCost,
+    marginAmount,
+    suggestedTotal: baseCost + marginAmount,
+  };
+}
+
 export const HOURLY_RATE_PRESETS = [
   { label: "Inicial", rate: 10000 },
   { label: "Intermedio", rate: 15000 },
   { label: "Avanzado", rate: 22000 },
 ] as const;
+
+export const MARGIN_PRESETS = [10, 15, 20, 25] as const;
 
 export const PROJECT_STATUS_META: Record<
   ProjectStatus,

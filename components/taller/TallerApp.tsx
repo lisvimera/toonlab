@@ -19,7 +19,7 @@ import {
   ProjectWithMaterials,
 } from "@/lib/taller/types";
 import {
-  computeLaborCost,
+  computeProjectPricing,
   formatMoney,
   PROJECT_STATUS_META,
 } from "@/lib/taller/format";
@@ -67,6 +67,7 @@ export function TallerApp() {
   const [newBudget, setNewBudget] = useState("");
   const [newHours, setNewHours] = useState("");
   const [newHourlyRate, setNewHourlyRate] = useState("10000");
+  const [newMarginPct, setNewMarginPct] = useState("20");
   const [cloneFromId, setCloneFromId] = useState<string>("");
   const [creating, setCreating] = useState(false);
 
@@ -171,6 +172,7 @@ export function TallerApp() {
     setNewBudget(source.targetBudget > 0 ? String(source.targetBudget) : "");
     setNewHours(source.estimatedHours > 0 ? String(source.estimatedHours) : "");
     setNewHourlyRate(String(source.hourlyRate || 10000));
+    setNewMarginPct(String(source.profitMarginPct ?? 20));
     setActiveProject(null);
     setShowCreateForm(true);
   };
@@ -213,6 +215,7 @@ export function TallerApp() {
           targetBudget: Number(newBudget || 0),
           estimatedHours: Number(newHours || 0),
           hourlyRate: Number(newHourlyRate || 10000),
+          profitMarginPct: Number(newMarginPct || 0),
           cloneFromId: cloneFromId || null,
         }),
       });
@@ -225,6 +228,7 @@ export function TallerApp() {
       setNewBudget("");
       setNewHours("");
       setNewHourlyRate("10000");
+      setNewMarginPct("20");
       setCloneFromId("");
       setActiveProject(data.project);
       await loadProjects();
@@ -394,6 +398,7 @@ export function TallerApp() {
                   setNewBudget("");
                   setNewHours("");
                   setNewHourlyRate("10000");
+                  setNewMarginPct("20");
                   setShowCreateForm((v) => !v);
                 }}
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#c8c3f2] px-4 py-2.5 text-xs font-semibold text-[#010103] hover:bg-[#d8d4f7]"
@@ -501,6 +506,21 @@ export function TallerApp() {
                   />
                 </div>
 
+                <div>
+                  <label className="block text-[11px] text-[#9d98b4] mb-1">
+                    Margen taller / herramientas (%)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={newMarginPct}
+                    onChange={(e) => setNewMarginPct(e.target.value)}
+                    placeholder="Ej. 20"
+                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2.5 text-sm text-white"
+                  />
+                </div>
+
                 <div className="sm:col-span-2">
                   <label className="block text-[11px] text-[#9d98b4] mb-1">
                     Notas o medidas clave
@@ -596,9 +616,11 @@ export function TallerApp() {
                     proj.targetBudget > 0 &&
                     proj.totalActual > proj.targetBudget;
 
-                  const laborTotal = computeLaborCost(
+                  const pricing = computeProjectPricing(
+                    proj.totalActual,
                     proj.estimatedHours,
-                    proj.hourlyRate
+                    proj.hourlyRate,
+                    proj.profitMarginPct
                   );
 
                   return (
@@ -637,12 +659,13 @@ export function TallerApp() {
                               {proj.readyItems} / {proj.totalItems} ({matPct}%)
                             </p>
                             <p className="text-[10px] text-[#9d98b4] mt-0.5">
-                              M.O.: {formatMoney(laborTotal)} ({proj.estimatedHours}h)
+                              M.O.: {formatMoney(pricing.laborCost)} · +
+                              {proj.profitMarginPct}%
                             </p>
                           </div>
                           <div className="rounded-xl bg-black/40 border border-white/8 p-2.5">
                             <p className="text-[10px] text-[#9d98b4]">
-                              Materiales / Total c/ M.O.
+                              Materiales / Sugerido
                             </p>
                             <p
                               className={`font-semibold mt-0.5 ${
@@ -652,7 +675,7 @@ export function TallerApp() {
                               {formatMoney(proj.totalActual)}
                             </p>
                             <p className="text-[10px] text-[#c8c3f2]">
-                              Total: {formatMoney(proj.totalActual + laborTotal)}
+                              Sugerido: {formatMoney(pricing.suggestedTotal)}
                             </p>
                           </div>
                         </div>

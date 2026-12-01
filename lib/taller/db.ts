@@ -108,6 +108,7 @@ function mapProjectSummaryRow(row: Record<string, unknown>): ProjectSummary {
     targetBudget: Number(row.target_budget ?? 0),
     estimatedHours: Number(row.estimated_hours ?? 0),
     hourlyRate: Number(row.hourly_rate ?? 10000),
+    profitMarginPct: Number(row.profit_margin_pct ?? 20),
     startDate: toIsoDate(row.start_date),
     targetEndDate: toIsoDate(row.target_end_date),
     createdAt: toIsoTimestamp(row.created_at),
@@ -141,6 +142,7 @@ export async function ensureSchema(): Promise<void> {
           target_budget INTEGER NOT NULL DEFAULT 0,
           estimated_hours NUMERIC(6,2) NOT NULL DEFAULT 0,
           hourly_rate INTEGER NOT NULL DEFAULT 10000,
+          profit_margin_pct NUMERIC(5,2) NOT NULL DEFAULT 20,
           start_date DATE,
           target_end_date DATE,
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -149,6 +151,7 @@ export async function ensureSchema(): Promise<void> {
       `;
 
       await sql`ALTER TABLE taller_projects ADD COLUMN IF NOT EXISTS hourly_rate INTEGER NOT NULL DEFAULT 10000`;
+      await sql`ALTER TABLE taller_projects ADD COLUMN IF NOT EXISTS profit_margin_pct NUMERIC(5,2) NOT NULL DEFAULT 20`;
 
       await sql`
         CREATE TABLE IF NOT EXISTS taller_materials (
@@ -375,6 +378,7 @@ export async function createProject(input: {
   targetBudget?: number;
   estimatedHours?: number;
   hourlyRate?: number;
+  profitMarginPct?: number;
   startDate?: string | null;
   targetEndDate?: string | null;
   cloneFromId?: string | null;
@@ -387,7 +391,7 @@ export async function createProject(input: {
 
   await sql`
     INSERT INTO taller_projects (
-      id, name, notes, status, target_budget, estimated_hours, hourly_rate, start_date, target_end_date
+      id, name, notes, status, target_budget, estimated_hours, hourly_rate, profit_margin_pct, start_date, target_end_date
     ) VALUES (
       ${id},
       ${input.name.trim()},
@@ -396,6 +400,7 @@ export async function createProject(input: {
       ${Math.max(0, Math.round(input.targetBudget ?? 0))},
       ${Math.max(0, Number(input.estimatedHours ?? 0))},
       ${Math.max(0, Math.round(input.hourlyRate ?? 10000))},
+      ${Math.max(0, Number(input.profitMarginPct ?? 20))},
       ${input.startDate === undefined ? today : input.startDate},
       ${input.targetEndDate === undefined ? defaultEnd : input.targetEndDate}
     )
@@ -451,6 +456,7 @@ export async function updateProject(
     targetBudget: number;
     estimatedHours: number;
     hourlyRate: number;
+    profitMarginPct: number;
     startDate: string | null;
     targetEndDate: string | null;
   }>
@@ -469,6 +475,7 @@ export async function updateProject(
       target_budget = ${patch.targetBudget !== undefined ? Math.max(0, Math.round(patch.targetBudget)) : existing.targetBudget},
       estimated_hours = ${patch.estimatedHours !== undefined ? Math.max(0, Number(patch.estimatedHours)) : existing.estimatedHours},
       hourly_rate = ${patch.hourlyRate !== undefined ? Math.max(0, Math.round(patch.hourlyRate)) : existing.hourlyRate},
+      profit_margin_pct = ${patch.profitMarginPct !== undefined ? Math.max(0, Number(patch.profitMarginPct)) : existing.profitMarginPct},
       start_date = ${patch.startDate !== undefined ? patch.startDate : existing.startDate},
       target_end_date = ${patch.targetEndDate !== undefined ? patch.targetEndDate : existing.targetEndDate},
       updated_at = NOW()

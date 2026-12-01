@@ -71,6 +71,9 @@ export async function GET(req: Request) {
         "Horas",
         "Valor Hora",
         "Mano de Obra",
+        "Margen %",
+        "Valor Margen",
+        "Total Sugerido",
         "Material",
         "Categoría",
         "Cantidad Necesaria",
@@ -91,6 +94,12 @@ export async function GET(req: Request) {
           proj.estimatedHours,
           proj.hourlyRate
         );
+        const baseCost = proj.totalActual + laborCost;
+        const marginAmount = Math.round(
+          baseCost * (Math.max(0, proj.profitMarginPct) / 100)
+        );
+        const suggestedTotal = baseCost + marginAmount;
+
         if (proj.materials.length === 0) {
           lines.push(
             [
@@ -100,6 +109,9 @@ export async function GET(req: Request) {
               proj.estimatedHours,
               proj.hourlyRate,
               laborCost,
+              proj.profitMarginPct,
+              marginAmount,
+              suggestedTotal,
               "",
               "",
               "",
@@ -127,6 +139,9 @@ export async function GET(req: Request) {
               proj.estimatedHours,
               proj.hourlyRate,
               laborCost,
+              proj.profitMarginPct,
+              marginAmount,
+              suggestedTotal,
               mat.name,
               mat.category,
               mat.quantityNeeded,

@@ -29,8 +29,10 @@ import {
 } from "@/lib/taller/types";
 import {
   computeLaborCost,
+  computeProjectPricing,
   formatMoney,
   HOURLY_RATE_PRESETS,
+  MARGIN_PRESETS,
   MATERIAL_STATUS_META,
   PROJECT_STATUS_META,
 } from "@/lib/taller/format";
@@ -88,12 +90,16 @@ export function ProjectDetail({
   const [projBudget, setProjBudget] = useState(String(project.targetBudget));
   const [projHours, setProjHours] = useState(String(project.estimatedHours));
   const [projRate, setProjRate] = useState(String(project.hourlyRate));
+  const [projMargin, setProjMargin] = useState(String(project.profitMarginPct));
   const [projEnd, setProjEnd] = useState(project.targetEndDate ?? "");
   const [projNotes, setProjNotes] = useState(project.notes);
 
-  // Estado calculadora directa de Mano de obra
+  // Estado calculadora directa de Mano de obra y Margen
   const [laborHours, setLaborHours] = useState(String(project.estimatedHours));
   const [laborRate, setLaborRate] = useState(String(project.hourlyRate));
+  const [laborMarginPct, setLaborMarginPct] = useState(
+    String(project.profitMarginPct)
+  );
 
   // Estado edición rápida de material
   const [editMatName, setEditMatName] = useState("");
@@ -345,6 +351,7 @@ export function ProjectDetail({
           targetBudget: Number(projBudget || 0),
           estimatedHours: Number(projHours || 0),
           hourlyRate: Number(projRate || 0),
+          profitMarginPct: Number(projMargin || 0),
           targetEndDate: projEnd || null,
           notes: projNotes,
         }),
@@ -353,6 +360,7 @@ export function ProjectDetail({
       if (!res.ok) throw new Error(data.error ?? "No se pudo actualizar.");
       setLaborHours(String(Number(projHours || 0)));
       setLaborRate(String(Number(projRate || 0)));
+      setLaborMarginPct(String(Number(projMargin || 0)));
       setEditingProject(false);
       await onReload();
     } catch (err) {
@@ -369,18 +377,21 @@ export function ProjectDetail({
     try {
       const nextHours = Math.max(0, Number(laborHours || 0));
       const nextRate = Math.max(0, Math.round(Number(laborRate || 0)));
+      const nextMargin = Math.max(0, Number(laborMarginPct || 0));
       const res = await fetch(`/api/taller/projects/${project.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           estimatedHours: nextHours,
           hourlyRate: nextRate,
+          profitMarginPct: nextMargin,
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "No se pudo guardar.");
       setProjHours(String(nextHours));
       setProjRate(String(nextRate));
+      setProjMargin(String(nextMargin));
       await onReload();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error al guardar.");
@@ -618,6 +629,20 @@ export function ProjectDetail({
 
             <div>
               <label className="block text-[11px] text-[#9d98b4] mb-1">
+                Margen taller / herramientas (%)
+              </label>
+              <input
+                type="number"
+                min="0"
+                step="1"
+                value={projMargin}
+                onChange={(e) => setProjMargin(e.target.value)}
+                className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-sm text-white"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] text-[#9d98b4] mb-1">
                 Fecha meta entrega
               </label>
               <input
@@ -740,117 +765,162 @@ export function ProjectDetail({
           </div>
         </div>
 
-        {/* Sección directa de Mano de obra */}
-        <form
-          onSubmit={handleSaveLabor}
-          className="rounded-xl border border-[#c8c3f2]/25 bg-black/45 p-3.5 space-y-3"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Clock className="w-4 h-4 text-[#c8c3f2]" />
-              <h3 className="text-xs sm:text-sm font-semibold text-white">
-                Mano de obra
-              </h3>
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {HOURLY_RATE_PRESETS.map((preset) => {
-                const active = Number(laborRate || 0) === preset.rate;
-                return (
-                  <button
-                    key={preset.label}
-                    type="button"
-                    onClick={() => setLaborRate(String(preset.rate))}
-                    className={`rounded-full px-2.5 py-1 text-[11px] border transition ${
-                      active
-                        ? "bg-[#c8c3f2] text-[#010103] border-[#c8c3f2] font-semibold"
-                        : "bg-white/5 text-[#9d98b4] border-white/10 hover:text-white"
-                    }`}
-                  >
-                    {preset.label} {formatMoney(preset.rate)}/h
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+        {/* Sección directa de Mano de obra y Margen taller */}
+        {(() => {
+          const pricing = computeProjectPricing(
+            project.totalActual,
+            Number(laborHours || 0),
+            Number(laborRate || 0),
+            Number(laborMarginPct || 0)
+          );
+          const laborDirty =
+            Number(laborHours || 0) !== project.estimatedHours ||
+            Math.round(Number(laborRate || 0)) !== project.hourlyRate ||
+            Number(laborMarginPct || 0) !== project.profitMarginPct;
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 items-end">
-            <div>
-              <label className="block text-[11px] text-[#9d98b4] mb-1">
-                Horas dedicadas
-              </label>
-              <input
-                type="number"
-                min="0"
-                step="0.5"
-                value={laborHours}
-                onChange={(e) => setLaborHours(e.target.value)}
-                className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-sm text-white"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[11px] text-[#9d98b4] mb-1">
-                Valor por hora (COP)
-              </label>
-              <input
-                type="number"
-                min="0"
-                step="500"
-                value={laborRate}
-                onChange={(e) => setLaborRate(e.target.value)}
-                className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-sm text-white"
-              />
-            </div>
-
-            <div className="col-span-2 sm:col-span-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2">
-              <div>
-                <p className="text-[10px] text-[#9d98b4]">
-                  Mano de obra ({Number(laborHours || 0)} h ×{" "}
-                  {formatMoney(Number(laborRate || 0))})
-                </p>
-                <p className="text-sm font-semibold text-[#c8c3f2]">
-                  {formatMoney(
-                    computeLaborCost(
-                      Number(laborHours || 0),
-                      Number(laborRate || 0)
-                    )
-                  )}
-                </p>
+          return (
+            <form
+              onSubmit={handleSaveLabor}
+              className="rounded-xl border border-[#c8c3f2]/25 bg-black/45 p-3.5 space-y-3"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-[#c8c3f2]" />
+                  <h3 className="text-xs sm:text-sm font-semibold text-white">
+                    Mano de obra y Margen taller
+                  </h3>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {HOURLY_RATE_PRESETS.map((preset) => {
+                    const active = Number(laborRate || 0) === preset.rate;
+                    return (
+                      <button
+                        key={preset.label}
+                        type="button"
+                        onClick={() => setLaborRate(String(preset.rate))}
+                        className={`rounded-full px-2.5 py-1 text-[11px] border transition ${
+                          active
+                            ? "bg-[#c8c3f2] text-[#010103] border-[#c8c3f2] font-semibold"
+                            : "bg-white/5 text-[#9d98b4] border-white/10 hover:text-white"
+                        }`}
+                      >
+                        {preset.label} {formatMoney(preset.rate)}/h
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-              <button
-                type="submit"
-                disabled={
-                  busyId === "save-labor" ||
-                  (Number(laborHours || 0) === project.estimatedHours &&
-                    Math.round(Number(laborRate || 0)) === project.hourlyRate)
-                }
-                className="rounded-lg bg-[#c8c3f2] text-[#010103] font-semibold px-3 py-1.5 text-xs disabled:opacity-40"
-              >
-                {busyId === "save-labor" ? "Guardando..." : "Guardar"}
-              </button>
-            </div>
-          </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/8 text-xs">
-            <span className="text-[#9d98b4]">
-              Total proyecto (Materiales reales + Mano de obra):{" "}
-              <strong className="text-white">
-                {formatMoney(
-                  project.totalActual +
-                    computeLaborCost(
-                      Number(laborHours || 0),
-                      Number(laborRate || 0)
-                    )
-                )}
-              </strong>
-            </span>
-            {Number(laborRate || 0) > 0 && Number(laborRate || 0) < 8000 && (
-              <span className="text-[11px] text-amber-300">
-                Aviso: tarifa menor al mínimo sugerido ({"$"}8.000/h)
-              </span>
-            )}
-          </div>
-        </form>
+              <div className="grid grid-cols-2 sm:grid-cols-6 gap-2.5 items-end">
+                <div className="col-span-1 sm:col-span-2">
+                  <label className="block text-[11px] text-[#9d98b4] mb-1">
+                    Horas dedicadas
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.5"
+                    value={laborHours}
+                    onChange={(e) => setLaborHours(e.target.value)}
+                    className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-sm text-white"
+                  />
+                </div>
+
+                <div className="col-span-1 sm:col-span-2">
+                  <label className="block text-[11px] text-[#9d98b4] mb-1">
+                    Valor por hora (COP)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="500"
+                    value={laborRate}
+                    onChange={(e) => setLaborRate(e.target.value)}
+                    className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-sm text-white"
+                  />
+                </div>
+
+                <div className="col-span-2 sm:col-span-2">
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-[11px] text-[#9d98b4]">
+                      Margen taller (%)
+                    </label>
+                    <div className="flex gap-1">
+                      {MARGIN_PRESETS.map((pct) => (
+                        <button
+                          key={pct}
+                          type="button"
+                          onClick={() => setLaborMarginPct(String(pct))}
+                          className={`rounded px-1.5 py-0.5 text-[10px] border transition ${
+                            Number(laborMarginPct || 0) === pct
+                              ? "bg-[#c8c3f2] text-[#010103] border-[#c8c3f2] font-semibold"
+                              : "bg-white/5 text-[#9d98b4] border-white/10 hover:text-white"
+                          }`}
+                        >
+                          {pct}%
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={laborMarginPct}
+                    onChange={(e) => setLaborMarginPct(e.target.value)}
+                    className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-sm text-white"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+                <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-2">
+                  <p className="text-[10px] text-[#9d98b4]">
+                    Mano de obra ({Number(laborHours || 0)} h ×{" "}
+                    {formatMoney(Number(laborRate || 0))})
+                  </p>
+                  <p className="text-sm font-semibold text-white">
+                    {formatMoney(pricing.laborCost)}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-2">
+                  <p className="text-[10px] text-[#9d98b4]">
+                    Margen taller / herramientas ({Number(laborMarginPct || 0)}
+                    %)
+                  </p>
+                  <p className="text-sm font-semibold text-amber-300">
+                    {formatMoney(pricing.marginAmount)}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-[#c8c3f2]/30 bg-[#c8c3f2]/10 px-3 py-2 flex items-center justify-between gap-2">
+                  <div>
+                    <p className="text-[10px] text-[#c8c3f2]">
+                      Total sugerido proyecto
+                    </p>
+                    <p className="text-sm font-semibold text-white">
+                      {formatMoney(pricing.suggestedTotal)}
+                    </p>
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={busyId === "save-labor" || !laborDirty}
+                    className="rounded-lg bg-[#c8c3f2] text-[#010103] font-semibold px-3 py-1.5 text-xs disabled:opacity-40"
+                  >
+                    {busyId === "save-labor" ? "..." : "Guardar"}
+                  </button>
+                </div>
+              </div>
+
+              {Number(laborRate || 0) > 0 && Number(laborRate || 0) < 8000 && (
+                <p className="text-[11px] text-amber-300">
+                  Aviso: tarifa menor al mínimo sugerido ({"$"}8.000/h)
+                </p>
+              )}
+            </form>
+          );
+        })()}
       </div>
 
       {/* Acciones de materiales */}
