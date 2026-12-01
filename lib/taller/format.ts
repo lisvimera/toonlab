@@ -75,7 +75,7 @@ export const MATERIAL_STATUS_META: Record<
     badgeClass: "bg-rose-500/15 text-rose-300 border-rose-400/30",
   },
   en_taller: {
-    label: "En taller",
+    label: "Bodega",
     badgeClass: "bg-[#c8c3f2]/15 text-[#c8c3f2] border-[#c8c3f2]/35",
   },
   comprado: {

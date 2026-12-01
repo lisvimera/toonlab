@@ -1153,7 +1153,7 @@ export function ProjectDetail({
               className="w-full rounded-xl border border-white/15 bg-[#151721] px-3 py-2.5 text-sm text-white"
             >
               <option value="por_comprar">Por comprar</option>
-              <option value="en_taller">Ya tengo en taller</option>
+              <option value="en_taller">Bodega</option>
               <option value="comprado">Comprado</option>
             </select>
           </div>
@@ -1520,7 +1520,7 @@ export function ProjectDetail({
       <p className="text-[11px] text-[#b5b2c9] flex items-center gap-1.5 pt-1">
         <ClipboardList className="w-3.5 h-3.5 shrink-0" />
         Toca el botón de estado de cualquier material para alternar entre Por
-        comprar, En taller y Comprado.
+        comprar, Bodega y Comprado.
       </p>
     </div>
   );
