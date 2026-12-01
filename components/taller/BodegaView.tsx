@@ -587,7 +587,7 @@ export function BodegaView({ items, onReload }: BodegaViewProps) {
       {/* Métricas de bodega */}
       <div className="grid grid-cols-3 gap-2.5">
         <div className="rounded-xl border border-white/14 bg-[#222533] p-3">
-          <p className="text-[11px] text-[#b5b2c9]">Con stock</p>
+          <p className="text-[11px] text-[#b5b2c9]">En stock</p>
           <p className="text-base sm:text-lg font-semibold text-emerald-300 mt-0.5">
             {inStockCount}
           </p>
@@ -809,7 +809,7 @@ export function BodegaView({ items, onReload }: BodegaViewProps) {
           {(
             [
               ["todos", "Todos"],
-              ["con_stock", "Con stock"],
+              ["con_stock", "En stock"],
               ["por_comprar", `Por comprar (${totalToBuyCount})`],
             ] as const
           ).map(([key, label]) => (
