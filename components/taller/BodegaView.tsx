@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   Download,
   Edit3,
-  FolderKanban,
   Loader2,
   MapPin,
   Minus,
@@ -19,30 +18,21 @@ import {
   InventoryItem,
   MATERIAL_CATEGORIES,
   MaterialCategory,
-  PendingProjectMaterial,
 } from "@/lib/taller/types";
 import { formatMoney } from "@/lib/taller/format";
 
 interface BodegaViewProps {
   items: InventoryItem[];
-  pendingProjectMaterials: PendingProjectMaterial[];
   onReload: () => Promise<void>;
-  onOpenProject: (projectId: string) => void;
 }
 
-export function BodegaView({
-  items,
-  pendingProjectMaterials,
-  onReload,
-  onOpenProject,
-}: BodegaViewProps) {
+export function BodegaView({ items, onReload }: BodegaViewProps) {
   const [search, setSearch] = useState("");
   const [stockFilter, setStockFilter] = useState<
     "todos" | "con_stock" | "por_comprar"
   >("todos");
   const [formMode, setFormMode] = useState<"none" | "stock" | "buy">("none");
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [editingProjMatId, setEditingProjMatId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -69,25 +59,18 @@ export function BodegaView({
   const [editDate, setEditDate] = useState("");
   const [editNotes, setEditNotes] = useState("");
 
-  // Confirmación rápida "Ya lo compré" (Bodega o Proyecto)
-  const [buyQty, setBuyQty] = useState("1");
-  const [buyUnitCost, setBuyUnitCost] = useState("0");
-  const [buySupplier, setBuySupplier] = useState("");
-
   const totalInventoryValue = items.reduce(
     (sum, item) => sum + Math.round(item.quantityAvailable * item.unitCost),
     0
   );
   const inStockCount = items.filter((i) => i.quantityAvailable > 0).length;
   const bodegaToBuy = items.filter((i) => i.neededToBuy > 0);
-  const totalToBuyCount = bodegaToBuy.length + pendingProjectMaterials.length;
+  const totalToBuyCount = bodegaToBuy.length;
 
-  const totalEstimatedShopping =
-    bodegaToBuy.reduce(
-      (sum, item) => sum + Math.round(item.neededToBuy * item.unitCost),
-      0
-    ) +
-    pendingProjectMaterials.reduce((sum, mat) => sum + mat.estimatedCost, 0);
+  const totalEstimatedShopping = bodegaToBuy.reduce(
+    (sum, item) => sum + Math.round(item.neededToBuy * item.unitCost),
+    0
+  );
 
   const query = search.trim().toLowerCase();
   const matchesQuery = (
@@ -109,10 +92,6 @@ export function BodegaView({
     if (stockFilter === "por_comprar" && item.neededToBuy <= 0) return false;
     return matchesQuery(item.name, item.supplier, item.category);
   });
-
-  const filteredPendingProjects = pendingProjectMaterials.filter((mat) =>
-    matchesQuery(`${mat.name} ${mat.projectName}`, mat.supplier, mat.category)
-  );
 
   const openForm = (mode: "stock" | "buy") => {
     setFormMode((prev) => (prev === mode ? "none" : mode));
@@ -229,100 +208,6 @@ export function BodegaView({
       await onReload();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error cambiando estado.");
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  const handleSetProjectMaterialInStock = async (
-    mat: PendingProjectMaterial
-  ) => {
-    setBusyId(mat.id);
-    setError(null);
-    try {
-      const nextUnitActual =
-        mat.unitActualCost > 0 ? mat.unitActualCost : mat.unitEstimatedCost;
-
-      const matRes = await fetch(`/api/taller/materials/${mat.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          status: "comprado",
-          unitActualCost: nextUnitActual,
-        }),
-      });
-      const matData = await matRes.json();
-      if (!matRes.ok) throw new Error(matData.error ?? "No se pudo actualizar.");
-
-      // Guardar o sumar también en la Bodega para que aparezca en Con stock
-      if (mat.inventoryItemId) {
-        await fetch(`/api/taller/inventory/${mat.inventoryItemId}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            markPurchased: {
-              boughtQty: mat.quantityNeeded,
-              unitCost: nextUnitActual,
-              supplier: mat.supplier,
-            },
-          }),
-        });
-      } else {
-        await fetch("/api/taller/inventory", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            name: mat.name,
-            category: mat.category,
-            quantityAvailable: mat.quantityNeeded,
-            neededToBuy: 0,
-            unit: mat.unit,
-            unitCost: nextUnitActual,
-            supplier: mat.supplier,
-            notes: mat.notes || `Proyecto: ${mat.projectName}`,
-          }),
-        });
-      }
-
-      await onReload();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Error marcando en stock.");
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  const startEditProjectMaterial = (mat: PendingProjectMaterial) => {
-    setEditingId(null);
-    setEditingProjMatId(mat.id);
-    setBuyQty(String(mat.quantityNeeded));
-    setBuyUnitCost(
-      String(
-        mat.unitActualCost > 0 ? mat.unitActualCost : mat.unitEstimatedCost
-      )
-    );
-    setBuySupplier(mat.supplier);
-  };
-
-  const handleSaveProjectMaterial = async (mat: PendingProjectMaterial) => {
-    setBusyId(mat.id);
-    setError(null);
-    try {
-      const res = await fetch(`/api/taller/materials/${mat.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          unitEstimatedCost: Number(buyUnitCost || 0),
-          unitActualCost: Number(buyUnitCost || 0),
-          supplier: buySupplier,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "No se pudo guardar.");
-      setEditingProjMatId(null);
-      await onReload();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Error guardando material.");
     } finally {
       setBusyId(null);
     }
@@ -675,150 +560,6 @@ export function BodegaView({
     );
   };
 
-  const renderPendingProjectCard = (mat: PendingProjectMaterial) => {
-    const isEditingProjMat = editingProjMatId === mat.id;
-    const isBusy = busyId === mat.id;
-    const unitCostShown =
-      mat.unitActualCost > 0 ? mat.unitActualCost : mat.unitEstimatedCost;
-
-    return (
-      <div
-        key={mat.id}
-        className="rounded-2xl border border-white/14 bg-[#222533] p-3.5 sm:p-4 space-y-2.5"
-      >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="space-y-1 min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-sm font-medium text-white">{mat.name}</span>
-              <span className="text-[11px] rounded-full border border-white/14 bg-white/5 px-2.5 py-0.5 font-medium text-[#b5b2c9]">
-                {mat.quantityNeeded} {mat.unit}
-              </span>
-              <button
-                type="button"
-                onClick={() => onOpenProject(mat.projectId)}
-                className="inline-flex items-center gap-1 text-[11px] rounded-full bg-[#c8c3f2]/15 border border-[#c8c3f2]/30 px-2.5 py-0.5 text-[#c8c3f2] hover:bg-[#c8c3f2]/25"
-              >
-                <FolderKanban className="w-3 h-3" />
-                {mat.projectName}
-              </button>
-              <span className="text-[11px] text-[#b5b2c9]">
-                · {mat.category}
-              </span>
-            </div>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#b5b2c9]">
-              {mat.supplier && (
-                <span className="inline-flex items-center gap-1 text-[#c8c3f2]">
-                  <MapPin className="w-3 h-3" />
-                  {mat.supplier}
-                </span>
-              )}
-            </div>
-            {mat.notes && (
-              <p className="text-xs text-[#b5b2c9]">{mat.notes}</p>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 shrink-0">
-            <div className="text-left sm:text-right mr-1">
-              <p className="text-sm font-semibold text-white">
-                {formatMoney(unitCostShown)}{" "}
-                <span className="text-[11px] font-normal text-[#b5b2c9]">
-                  c/u
-                </span>
-              </p>
-              <p className="text-[11px] text-[#b5b2c9]">
-                Total est: {formatMoney(mat.estimatedCost)}
-              </p>
-            </div>
-
-            <div className="inline-flex items-center rounded-xl border border-white/14 bg-[#161822] p-0.5 gap-0.5">
-              <button
-                type="button"
-                disabled={isBusy}
-                onClick={() => void handleSetProjectMaterialInStock(mat)}
-                className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#b5b2c9] hover:text-white border border-transparent transition"
-              >
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                En stock
-              </button>
-              <button
-                type="button"
-                disabled
-                className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium bg-amber-500/25 text-amber-200 border border-amber-400/40"
-              >
-                <ShoppingCart className="w-3.5 h-3.5" />
-                Por comprar
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => startEditProjectMaterial(mat)}
-              aria-label={`Editar ${mat.name}`}
-              className="p-2 rounded-lg border border-white/14 text-[#b5b2c9] hover:text-white hover:bg-white/5"
-            >
-              <Edit3 className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
-
-        {isEditingProjMat && (
-          <div className="pt-2.5 border-t border-white/14 grid grid-cols-2 sm:grid-cols-3 gap-2">
-            <div>
-              <label className="block text-[10px] text-[#b5b2c9] mb-1">
-                Valor unitario ({mat.quantityNeeded} {mat.unit})
-              </label>
-              <input
-                type="number"
-                min="0"
-                step="100"
-                value={buyUnitCost}
-                onChange={(e) => setBuyUnitCost(e.target.value)}
-                className="w-full rounded-lg border border-white/15 bg-[#151721] px-2.5 py-1.5 text-xs text-white"
-              />
-            </div>
-            <div className="col-span-1 sm:col-span-2">
-              <label className="block text-[10px] text-[#b5b2c9] mb-1">
-                Dónde se compró
-              </label>
-              <input
-                value={buySupplier}
-                onChange={(e) => setBuySupplier(e.target.value)}
-                placeholder="Tienda o lugar"
-                className="w-full rounded-lg border border-white/15 bg-[#151721] px-2.5 py-1.5 text-xs text-white"
-              />
-            </div>
-            <div className="col-span-2 sm:col-span-3 flex items-center justify-between gap-2">
-              <span className="text-[11px] text-[#c8c3f2]">
-                Total:{" "}
-                {formatMoney(
-                  Math.round(Number(buyQty || 1) * Number(buyUnitCost || 0))
-                )}
-              </span>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setEditingProjMatId(null)}
-                  className="rounded-lg border border-white/12 px-3 py-1.5 text-xs text-[#b5b2c9]"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="button"
-                  disabled={isBusy}
-                  onClick={() => void handleSaveProjectMaterial(mat)}
-                  className="rounded-lg bg-[#c8c3f2] text-[#010103] font-semibold px-3.5 py-1.5 text-xs"
-                >
-                  {isBusy ? "Guardando..." : "Guardar"}
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-    );
-  };
-
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1105,47 +846,31 @@ export function BodegaView({
         </div>
       </div>
 
-      {/* Vista unificada "Por comprar" */}
-      {stockFilter === "por_comprar" ? (
-        <div className="space-y-3">
-          <div className="rounded-xl border border-amber-400/25 bg-amber-500/10 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="text-amber-200 font-medium">
-              Lista unificada por comprar ({filtered.length + filteredPendingProjects.length} ítems)
-            </span>
-            <span className="text-white font-semibold">
-              Estimado total: {formatMoney(totalEstimatedShopping)}
-            </span>
-          </div>
-
-          {filtered.length === 0 && filteredPendingProjects.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-white/15 p-6 text-center text-xs text-[#b5b2c9]">
-              No tienes materiales pendientes por comprar. Usa &quot;Anotar por
-              comprar&quot; o marca &quot;Por comprar&quot; en cualquier material.
-            </div>
-          ) : (
-            <div className="space-y-2.5">
-              {filtered.map(renderInventoryCard)}
-
-              {filteredPendingProjects.map(renderPendingProjectCard)}
-            </div>
-          )}
+      {/* Lista de Bodega (independiente) */}
+      {stockFilter === "por_comprar" && (
+        <div className="rounded-xl border border-amber-400/25 bg-amber-500/10 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span className="text-amber-200 font-medium">
+            Pendiente por comprar ({filtered.length} ítems)
+          </span>
+          <span className="text-white font-semibold">
+            Estimado total: {formatMoney(totalEstimatedShopping)}
+          </span>
         </div>
-      ) : filtered.length === 0 &&
-        (stockFilter !== "todos" || filteredPendingProjects.length === 0) ? (
+      )}
+
+      {filtered.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-white/15 p-8 text-center text-xs text-[#b5b2c9] space-y-1">
           <Package className="w-6 h-6 mx-auto text-[#c8c3f2]/60" />
           <p>
-            {items.length === 0 && pendingProjectMaterials.length === 0
+            {items.length === 0
               ? 'Tu bodega está vacía. Usa "Registrar stock" o "Anotar por comprar".'
-              : "No hay materiales que coincidan con esta vista."}
+              : stockFilter === "por_comprar"
+                ? 'No tienes materiales pendientes por comprar. Usa "Anotar por comprar" o marca "Por comprar" en cualquier material.'
+                : "No hay materiales que coincidan con esta vista."}
           </p>
         </div>
       ) : (
-        <div className="space-y-2.5">
-          {filtered.map(renderInventoryCard)}
-          {stockFilter === "todos" &&
-            filteredPendingProjects.map(renderPendingProjectCard)}
-        </div>
+        <div className="space-y-2.5">{filtered.map(renderInventoryCard)}</div>
       )}
     </div>
   );
