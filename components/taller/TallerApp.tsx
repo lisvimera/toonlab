@@ -709,7 +709,7 @@ export function TallerApp() {
                             className={`inline-flex items-center gap-1 font-medium transition ${
                               proj.status === "finalizado"
                                 ? "text-amber-300 hover:text-amber-200"
-                                : "text-emerald-300 hover:text-emerald-200"
+                                : "text-sky-300 hover:text-sky-200"
                             }`}
                           >
                             <CheckCircle2 className="w-3.5 h-3.5" />

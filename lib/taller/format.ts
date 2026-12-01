@@ -58,7 +58,7 @@ export const PROJECT_STATUS_META: Record<
   },
   finalizado: {
     label: "Terminado",
-    badgeClass: "bg-emerald-500/15 text-emerald-300 border-emerald-400/30",
+    badgeClass: "bg-sky-500/15 text-sky-300 border-sky-400/35",
   },
   plantilla: {
     label: "Plantilla",

@@ -486,7 +486,7 @@ export function ProjectDetail({
             className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium transition ${
               project.status === "finalizado"
                 ? "border-amber-400/35 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25"
-                : "border-emerald-400/35 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
+                : "border-sky-400/35 bg-sky-500/15 text-sky-200 hover:bg-sky-500/25"
             }`}
           >
             <CheckCircle2 className="w-3.5 h-3.5" />
@@ -912,7 +912,7 @@ export function ProjectDetail({
                       {formatMoney(pricing.laborCost)}
                     </strong>{" "}
                     · Margen:{" "}
-                    <strong className="text-amber-300">
+                    <strong className="text-white">
                       {formatMoney(pricing.marginAmount)}
                     </strong>
                   </span>
