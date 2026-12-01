@@ -38,12 +38,15 @@ export function BodegaView({
 }: BodegaViewProps) {
   const [search, setSearch] = useState("");
   const [stockFilter, setStockFilter] = useState<
-    "todos" | "con_stock" | "por_comprar" | "agotados"
+    "todos" | "con_stock" | "por_comprar"
   >("todos");
   const [formMode, setFormMode] = useState<"none" | "stock" | "buy">("none");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [buyingInvId, setBuyingInvId] = useState<string | null>(null);
   const [buyingProjMatId, setBuyingProjMatId] = useState<string | null>(null);
+  const [restockingInvId, setRestockingInvId] = useState<string | null>(null);
+  const [restockQty, setRestockQty] = useState("1");
+  const [restockZeroStock, setRestockZeroStock] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -107,7 +110,6 @@ export function BodegaView({
   const filtered = items.filter((item) => {
     if (stockFilter === "con_stock" && item.quantityAvailable <= 0)
       return false;
-    if (stockFilter === "agotados" && item.quantityAvailable > 0) return false;
     if (stockFilter === "por_comprar" && item.neededToBuy <= 0) return false;
     return matchesQuery(item.name, item.supplier, item.category);
   });
@@ -194,17 +196,36 @@ export function BodegaView({
     }
   };
 
-  const handleQueueRestock = async (item: InventoryItem, amount = 1) => {
+  const startQueueRestock = (item: InventoryItem) => {
+    setBuyingInvId(null);
+    setEditingId(null);
+    setRestockingInvId((prev) => (prev === item.id ? null : item.id));
+    setRestockQty(item.neededToBuy > 0 ? String(item.neededToBuy) : "1");
+    setRestockZeroStock(false);
+  };
+
+  const handleQueueRestock = async (
+    item: InventoryItem,
+    amount: number,
+    clearStock = false
+  ) => {
     setBusyId(item.id);
     setError(null);
     try {
+      const payload: { neededToBuy: number; quantityAvailable?: number } = {
+        neededToBuy: amount,
+      };
+      if (clearStock) {
+        payload.quantityAvailable = 0;
+      }
       const res = await fetch(`/api/taller/inventory/${item.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ neededToBuy: amount }),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "No se pudo actualizar.");
+      setRestockingInvId(null);
       await onReload();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error actualizando lista.");
@@ -350,6 +371,7 @@ export function BodegaView({
   const renderInventoryCard = (item: InventoryItem) => {
     const isEditing = editingId === item.id;
     const isBuying = buyingInvId === item.id;
+    const isRestocking = restockingInvId === item.id;
     const isBusy = busyId === item.id;
     const lineTotal = Math.round(item.quantityAvailable * item.unitCost);
     const outOfStock = item.quantityAvailable <= 0;
@@ -466,17 +488,19 @@ export function BodegaView({
                       </button>
                     </div>
 
-                    {item.neededToBuy <= 0 && (
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => handleQueueRestock(item, 1)}
-                        title="Agregar a Por comprar"
-                        className="p-2 rounded-lg border border-amber-400/25 text-amber-300/80 hover:text-amber-200 hover:bg-amber-500/10"
-                      >
-                        <ShoppingCart className="w-3.5 h-3.5" />
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => startQueueRestock(item)}
+                      className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-medium transition ${
+                        outOfStock
+                          ? "border-amber-400/45 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30"
+                          : "border-amber-400/25 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20"
+                      }`}
+                    >
+                      <ShoppingCart className="w-3.5 h-3.5" />
+                      {item.neededToBuy > 0 ? "Ajustar compra" : "+ Por comprar"}
+                    </button>
                   </>
                 )}
 
@@ -499,6 +523,61 @@ export function BodegaView({
                 </button>
               </div>
             </div>
+
+            {isRestocking && (
+              <div className="pt-2.5 border-t border-white/14 flex flex-wrap items-end justify-between gap-2.5">
+                <div className="flex flex-wrap items-center gap-3">
+                  <div>
+                    <label className="block text-[10px] text-[#b5b2c9] mb-1">
+                      Cantidad a comprar ({item.unit})
+                    </label>
+                    <input
+                      type="number"
+                      min="0.01"
+                      step="0.01"
+                      value={restockQty}
+                      onChange={(e) => setRestockQty(e.target.value)}
+                      className="w-28 rounded-lg border border-white/15 bg-[#151721] px-2.5 py-1.5 text-xs text-white"
+                    />
+                  </div>
+                  {item.quantityAvailable > 0 && (
+                    <label className="flex items-center gap-2 text-xs text-[#b5b2c9] cursor-pointer pt-4">
+                      <input
+                        type="checkbox"
+                        checked={restockZeroStock}
+                        onChange={(e) => setRestockZeroStock(e.target.checked)}
+                        className="rounded border-white/30 accent-amber-300"
+                      />
+                      <span>Se acabó (dejar stock en 0)</span>
+                    </label>
+                  )}
+                </div>
+
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setRestockingInvId(null)}
+                    className="rounded-lg border border-white/12 px-3 py-1.5 text-xs text-[#b5b2c9]"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() =>
+                      handleQueueRestock(
+                        item,
+                        Math.max(0.01, Number(restockQty || 1)),
+                        restockZeroStock
+                      )
+                    }
+                    className="rounded-lg bg-amber-300 text-[#010103] font-semibold px-3.5 py-1.5 text-xs"
+                  >
+                    {isBusy ? "Guardando..." : "Pasar a Por comprar"}
+                  </button>
+                </div>
+              </div>
+            )}
 
             {isBuying && (
               <div className="pt-2.5 border-t border-white/14 grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -959,7 +1038,6 @@ export function BodegaView({
               ["todos", "Todos"],
               ["con_stock", "Con stock"],
               ["por_comprar", `Por comprar (${totalToBuyCount})`],
-              ["agotados", "Agotados"],
             ] as const
           ).map(([key, label]) => (
             <button
@@ -999,8 +1077,8 @@ export function BodegaView({
             {filtered.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-white/15 p-5 text-center text-xs text-[#b5b2c9]">
                 No tienes compras pendientes en Bodega. Usa &quot;Anotar por
-                comprar&quot; o el ícono de carrito en cualquier material
-                agotado.
+                comprar&quot; o el botón &quot;+ Por comprar&quot; en cualquier
+                material.
               </div>
             ) : (
               filtered.map(renderInventoryCard)
