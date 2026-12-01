@@ -261,7 +261,7 @@ export function TallerApp() {
   }
 
   return (
-    <div className="min-h-screen bg-[#181a24] text-[#f4f4f8] pb-14">
+    <div className="min-h-screen flex flex-col bg-[#181a24] text-[#f4f4f8]">
       <header className="sticky top-0 z-20">
         {/* Barra superior negra con LNA centrado igual a la portada */}
         <div className="bg-black border-b border-white/10">
@@ -376,7 +376,7 @@ export function TallerApp() {
         </div>
       </header>
 
-      <main className="max-w-4xl mx-auto px-4 pt-5 space-y-5">
+      <main className="flex-1 w-full max-w-4xl mx-auto px-4 pt-5 pb-12 space-y-5">
         {error && (
           <div className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
             {error}
@@ -780,6 +780,12 @@ export function TallerApp() {
           </>
         )}
       </main>
+
+      <footer className="w-full h-[50px] sm:h-[60px] bg-black border-t border-white/10 px-[5%] sm:px-[6%] flex items-center justify-end">
+        <div className="text-right font-['Roboto',sans-serif] text-[6px] sm:text-[8px] tracking-[0.2em] text-[#777]">
+          ToonLab © 2026 - Bitácora de Artes Plásticas
+        </div>
+      </footer>
     </div>
   );
 }
