@@ -22,11 +22,11 @@ export const CATEGORIES = [
 export const POSTS: Post[] = [
   {
     id: "youtube-channel",
-    title: "Canal Oficial de YouTube @LNA_toonlab",
+    title: "Canal Oficial de YouTube @LNA_tubitoonist",
     category: "video",
     categoryLabel: "YouTube",
     image: "/Cat.png",
-    externalUrl: "https://www.youtube.com/@LNA_toonlab",
+    externalUrl: "https://www.youtube.com/@LNA_tubitoonist/shorts",
     platform: "youtube",
     date: "YouTube",
     description: "Procesos, modelado en vivo y exploración análoga en video.",
