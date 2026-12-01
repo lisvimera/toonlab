@@ -1,4 +1,8 @@
-import { createInventoryItem, listInventory } from "@/lib/taller/db";
+import {
+  createInventoryItem,
+  listInventory,
+  listPendingProjectMaterials,
+} from "@/lib/taller/db";
 import {
   handleApiError,
   jsonNoStore,
@@ -12,8 +16,11 @@ export async function GET() {
   if (authError) return authError;
 
   try {
-    const items = await listInventory();
-    return jsonNoStore({ items });
+    const [items, pendingProjectMaterials] = await Promise.all([
+      listInventory(),
+      listPendingProjectMaterials(),
+    ]);
+    return jsonNoStore({ items, pendingProjectMaterials });
   } catch (err) {
     return handleApiError(err, "Error cargando la bodega.");
   }
@@ -27,6 +34,7 @@ export async function POST(req: Request) {
     name?: string;
     category?: MaterialCategory;
     quantityAvailable?: number;
+    neededToBuy?: number;
     unit?: string;
     unitCost?: number;
     supplier?: string;
@@ -46,6 +54,7 @@ export async function POST(req: Request) {
       name: body.name,
       category: body.category,
       quantityAvailable: body.quantityAvailable,
+      neededToBuy: body.neededToBuy,
       unit: body.unit,
       unitCost: body.unitCost,
       supplier: body.supplier,

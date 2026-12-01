@@ -6,6 +6,7 @@ import {
   MaterialCategory,
   MaterialItem,
   MaterialStatus,
+  PendingProjectMaterial,
   ProjectStatus,
   ProjectSummary,
   ProjectWithMaterials,
@@ -87,6 +88,7 @@ function mapInventoryRow(row: Record<string, unknown>): InventoryItem {
     name: String(row.name),
     category: normalizeCategory(row.category),
     quantityAvailable: Number(row.quantity_available ?? 0),
+    neededToBuy: Number(row.needed_to_buy ?? 0),
     unit: String(row.unit ?? "und"),
     unitCost: Number(row.unit_cost ?? 0),
     supplier: String(row.supplier ?? ""),
@@ -197,6 +199,7 @@ export async function ensureSchema(): Promise<void> {
           name TEXT NOT NULL,
           category TEXT NOT NULL DEFAULT 'Otro',
           quantity_available NUMERIC(10,2) NOT NULL DEFAULT 0,
+          needed_to_buy NUMERIC(10,2) NOT NULL DEFAULT 0,
           unit TEXT NOT NULL DEFAULT 'und',
           unit_cost INTEGER NOT NULL DEFAULT 0,
           supplier TEXT NOT NULL DEFAULT '',
@@ -206,6 +209,8 @@ export async function ensureSchema(): Promise<void> {
           updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )
       `;
+
+      await sql`ALTER TABLE taller_inventory ADD COLUMN IF NOT EXISTS needed_to_buy NUMERIC(10,2) NOT NULL DEFAULT 0`;
 
       // Precarga inicial única del proyecto cúpula como referencia editable.
       const metaRows = (await sql`
@@ -707,16 +712,34 @@ export async function listInventory(): Promise<InventoryItem[]> {
   const rows = (await sql`
     SELECT * FROM taller_inventory
     ORDER BY
-      CASE WHEN quantity_available > 0 THEN 0 ELSE 1 END,
+      CASE WHEN needed_to_buy > 0 THEN 0 WHEN quantity_available > 0 THEN 1 ELSE 2 END,
       updated_at DESC
   `) as Record<string, unknown>[];
   return rows.map(mapInventoryRow);
+}
+
+export async function listPendingProjectMaterials(): Promise<PendingProjectMaterial[]> {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = (await sql`
+    SELECT m.*, p.name AS project_name
+    FROM taller_materials m
+    INNER JOIN taller_projects p ON p.id = m.project_id
+    WHERE m.status = 'por_comprar' AND p.status = 'en_curso'
+    ORDER BY p.updated_at DESC, m.created_at ASC
+  `) as Record<string, unknown>[];
+
+  return rows.map((row) => ({
+    ...mapMaterialRow(row),
+    projectName: String(row.project_name ?? ""),
+  }));
 }
 
 export async function createInventoryItem(input: {
   name: string;
   category?: MaterialCategory;
   quantityAvailable?: number;
+  neededToBuy?: number;
   unit?: string;
   unitCost?: number;
   supplier?: string;
@@ -727,19 +750,22 @@ export async function createInventoryItem(input: {
   const sql = getSql();
   const id = crypto.randomUUID();
   const today = new Date().toISOString().slice(0, 10);
+  const qtyAvailable = Math.max(0, Number(input.quantityAvailable ?? 0));
+  const neededToBuy = Math.max(0, Number(input.neededToBuy ?? 0));
 
   const rows = (await sql`
     INSERT INTO taller_inventory (
-      id, name, category, quantity_available, unit, unit_cost, supplier, last_purchased_at, notes
+      id, name, category, quantity_available, needed_to_buy, unit, unit_cost, supplier, last_purchased_at, notes
     ) VALUES (
       ${id},
       ${input.name.trim()},
       ${normalizeCategory(input.category)},
-      ${Math.max(0, Number(input.quantityAvailable ?? 0))},
+      ${qtyAvailable},
+      ${neededToBuy},
       ${(input.unit ?? "und").trim() || "und"},
       ${Math.max(0, Math.round(input.unitCost ?? 0))},
       ${(input.supplier ?? "").trim()},
-      ${input.lastPurchasedAt === undefined ? today : input.lastPurchasedAt},
+      ${input.lastPurchasedAt === undefined ? (qtyAvailable > 0 ? today : null) : input.lastPurchasedAt},
       ${(input.notes ?? "").trim()}
     )
     RETURNING *
@@ -754,6 +780,7 @@ export async function updateInventoryItem(
     name: string;
     category: MaterialCategory;
     quantityAvailable: number;
+    neededToBuy: number;
     unit: string;
     unitCost: number;
     supplier: string;
@@ -777,11 +804,59 @@ export async function updateInventoryItem(
       name = ${patch.name !== undefined ? patch.name.trim() : existing.name},
       category = ${patch.category !== undefined ? normalizeCategory(patch.category) : existing.category},
       quantity_available = ${patch.quantityAvailable !== undefined ? Math.max(0, Number(patch.quantityAvailable)) : existing.quantityAvailable},
+      needed_to_buy = ${patch.neededToBuy !== undefined ? Math.max(0, Number(patch.neededToBuy)) : existing.neededToBuy},
       unit = ${patch.unit !== undefined ? patch.unit.trim() || "und" : existing.unit},
       unit_cost = ${patch.unitCost !== undefined ? Math.max(0, Math.round(patch.unitCost)) : existing.unitCost},
       supplier = ${patch.supplier !== undefined ? patch.supplier.trim() : existing.supplier},
       last_purchased_at = ${patch.lastPurchasedAt !== undefined ? patch.lastPurchasedAt : existing.lastPurchasedAt},
       notes = ${patch.notes !== undefined ? patch.notes.trim() : existing.notes},
+      updated_at = NOW()
+    WHERE id = ${id}
+    RETURNING *
+  `) as Record<string, unknown>[];
+
+  return mapInventoryRow(rows[0]);
+}
+
+export async function markInventoryPurchased(
+  id: string,
+  input: {
+    boughtQty?: number;
+    unitCost?: number;
+    supplier?: string;
+  }
+): Promise<InventoryItem | null> {
+  await ensureSchema();
+  const sql = getSql();
+
+  const existingRows = (await sql`
+    SELECT * FROM taller_inventory WHERE id = ${id}
+  `) as Record<string, unknown>[];
+  if (existingRows.length === 0) return null;
+
+  const existing = mapInventoryRow(existingRows[0]);
+  const addedQty = Math.max(
+    0,
+    Number(input.boughtQty !== undefined ? input.boughtQty : existing.neededToBuy)
+  );
+  const nextAvailable =
+    Math.round((existing.quantityAvailable + addedQty) * 100) / 100;
+  const nextUnitCost =
+    input.unitCost !== undefined
+      ? Math.max(0, Math.round(input.unitCost))
+      : existing.unitCost;
+  const nextSupplier =
+    input.supplier !== undefined ? input.supplier.trim() : existing.supplier;
+  const today = new Date().toISOString().slice(0, 10);
+
+  const rows = (await sql`
+    UPDATE taller_inventory
+    SET
+      quantity_available = ${nextAvailable},
+      needed_to_buy = 0,
+      unit_cost = ${nextUnitCost},
+      supplier = ${nextSupplier},
+      last_purchased_at = ${today},
       updated_at = NOW()
     WHERE id = ${id}
     RETURNING *

@@ -40,6 +40,7 @@ export interface InventoryItem {
   name: string;
   category: MaterialCategory;
   quantityAvailable: number;
+  neededToBuy: number;
   unit: string;
   unitCost: number;
   supplier: string;
@@ -47,6 +48,10 @@ export interface InventoryItem {
   notes: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface PendingProjectMaterial extends MaterialItem {
+  projectName: string;
 }
 
 export interface ProjectSummary {

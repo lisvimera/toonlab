@@ -2,39 +2,52 @@
 
 import { useState } from "react";
 import {
+  CheckCircle2,
   Download,
   Edit3,
+  FolderKanban,
   Loader2,
   MapPin,
   Minus,
   Package,
   Plus,
   Search,
+  ShoppingCart,
   Trash2,
 } from "lucide-react";
 import {
   InventoryItem,
   MATERIAL_CATEGORIES,
   MaterialCategory,
+  PendingProjectMaterial,
 } from "@/lib/taller/types";
 import { formatMoney } from "@/lib/taller/format";
 
 interface BodegaViewProps {
   items: InventoryItem[];
+  pendingProjectMaterials: PendingProjectMaterial[];
   onReload: () => Promise<void>;
+  onOpenProject: (projectId: string) => void;
 }
 
-export function BodegaView({ items, onReload }: BodegaViewProps) {
+export function BodegaView({
+  items,
+  pendingProjectMaterials,
+  onReload,
+  onOpenProject,
+}: BodegaViewProps) {
   const [search, setSearch] = useState("");
   const [stockFilter, setStockFilter] = useState<
-    "todos" | "con_stock" | "agotados"
+    "todos" | "con_stock" | "por_comprar" | "agotados"
   >("todos");
-  const [showAddForm, setShowAddForm] = useState(false);
+  const [formMode, setFormMode] = useState<"none" | "stock" | "buy">("none");
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [buyingInvId, setBuyingInvId] = useState<string | null>(null);
+  const [buyingProjMatId, setBuyingProjMatId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // Formulario nuevo ítem
+  // Formulario nuevo ítem (sirve tanto para stock en bodega como para anotar por comprar)
   const [name, setName] = useState("");
   const [category, setCategory] = useState<MaterialCategory>("Consumibles");
   const [qty, setQty] = useState("1");
@@ -50,36 +63,79 @@ export function BodegaView({ items, onReload }: BodegaViewProps) {
   const [editName, setEditName] = useState("");
   const [editCategory, setEditCategory] = useState<MaterialCategory>("Otro");
   const [editQty, setEditQty] = useState("0");
+  const [editNeeded, setEditNeeded] = useState("0");
   const [editUnit, setEditUnit] = useState("und");
   const [editUnitCost, setEditUnitCost] = useState("0");
   const [editSupplier, setEditSupplier] = useState("");
   const [editDate, setEditDate] = useState("");
   const [editNotes, setEditNotes] = useState("");
 
+  // Confirmación rápida "Ya lo compré" (Bodega o Proyecto)
+  const [buyQty, setBuyQty] = useState("1");
+  const [buyUnitCost, setBuyUnitCost] = useState("0");
+  const [buySupplier, setBuySupplier] = useState("");
+
   const totalInventoryValue = items.reduce(
     (sum, item) => sum + Math.round(item.quantityAvailable * item.unitCost),
     0
   );
   const inStockCount = items.filter((i) => i.quantityAvailable > 0).length;
+  const bodegaToBuy = items.filter((i) => i.neededToBuy > 0);
+  const totalToBuyCount = bodegaToBuy.length + pendingProjectMaterials.length;
+
+  const totalEstimatedShopping =
+    bodegaToBuy.reduce(
+      (sum, item) => sum + Math.round(item.neededToBuy * item.unitCost),
+      0
+    ) +
+    pendingProjectMaterials.reduce((sum, mat) => sum + mat.estimatedCost, 0);
 
   const query = search.trim().toLowerCase();
+  const matchesQuery = (
+    itemName: string,
+    itemSupplier: string,
+    itemCategory: string
+  ) => {
+    if (!query) return true;
+    return (
+      itemName.toLowerCase().includes(query) ||
+      itemSupplier.toLowerCase().includes(query) ||
+      itemCategory.toLowerCase().includes(query)
+    );
+  };
+
   const filtered = items.filter((item) => {
     if (stockFilter === "con_stock" && item.quantityAvailable <= 0)
       return false;
     if (stockFilter === "agotados" && item.quantityAvailable > 0) return false;
-    if (!query) return true;
-    return (
-      item.name.toLowerCase().includes(query) ||
-      item.supplier.toLowerCase().includes(query) ||
-      item.category.toLowerCase().includes(query)
-    );
+    if (stockFilter === "por_comprar" && item.neededToBuy <= 0) return false;
+    return matchesQuery(item.name, item.supplier, item.category);
   });
+
+  const filteredPendingProjects = pendingProjectMaterials.filter((mat) =>
+    matchesQuery(`${mat.name} ${mat.projectName}`, mat.supplier, mat.category)
+  );
+
+  const openForm = (mode: "stock" | "buy") => {
+    setFormMode((prev) => (prev === mode ? "none" : mode));
+    setName("");
+    setQty("1");
+    setUnit("und");
+    setUnitCost("");
+    setSupplier("");
+    setNotes("");
+    if (mode === "buy") {
+      setStockFilter("por_comprar");
+    }
+  };
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
     setError(null);
     setBusyId("add-inv");
+
+    const isBuyMode = formMode === "buy";
 
     try {
       const res = await fetch("/api/taller/inventory", {
@@ -88,11 +144,12 @@ export function BodegaView({ items, onReload }: BodegaViewProps) {
         body: JSON.stringify({
           name,
           category,
-          quantityAvailable: Number(qty || 0),
+          quantityAvailable: isBuyMode ? 0 : Number(qty || 0),
+          neededToBuy: isBuyMode ? Math.max(0.01, Number(qty || 1)) : 0,
           unit: unit || "und",
           unitCost: Number(unitCost || 0),
           supplier,
-          lastPurchasedAt: purchasedAt || null,
+          lastPurchasedAt: isBuyMode ? null : purchasedAt || null,
           notes,
         }),
       });
@@ -105,7 +162,7 @@ export function BodegaView({ items, onReload }: BodegaViewProps) {
       setUnitCost("");
       setSupplier("");
       setNotes("");
-      setShowAddForm(false);
+      setFormMode("none");
       await onReload();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error guardando ítem.");
@@ -137,11 +194,101 @@ export function BodegaView({ items, onReload }: BodegaViewProps) {
     }
   };
 
+  const handleQueueRestock = async (item: InventoryItem, amount = 1) => {
+    setBusyId(item.id);
+    setError(null);
+    try {
+      const res = await fetch(`/api/taller/inventory/${item.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ neededToBuy: amount }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "No se pudo actualizar.");
+      await onReload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error actualizando lista.");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const startConfirmInvPurchase = (item: InventoryItem) => {
+    setBuyingProjMatId(null);
+    setBuyingInvId(item.id);
+    setBuyQty(String(item.neededToBuy > 0 ? item.neededToBuy : 1));
+    setBuyUnitCost(String(item.unitCost));
+    setBuySupplier(item.supplier);
+  };
+
+  const handleConfirmInvPurchase = async (item: InventoryItem) => {
+    setBusyId(item.id);
+    setError(null);
+    try {
+      const res = await fetch(`/api/taller/inventory/${item.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          markPurchased: {
+            boughtQty: Number(buyQty || 1),
+            unitCost: Number(buyUnitCost || 0),
+            supplier: buySupplier,
+          },
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "No se pudo confirmar.");
+      setBuyingInvId(null);
+      await onReload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error confirmando compra.");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const startConfirmProjectPurchase = (mat: PendingProjectMaterial) => {
+    setBuyingInvId(null);
+    setBuyingProjMatId(mat.id);
+    setBuyQty(String(mat.quantityNeeded));
+    setBuyUnitCost(
+      String(
+        mat.unitActualCost > 0 ? mat.unitActualCost : mat.unitEstimatedCost
+      )
+    );
+    setBuySupplier(mat.supplier);
+  };
+
+  const handleConfirmProjectPurchase = async (mat: PendingProjectMaterial) => {
+    setBusyId(mat.id);
+    setError(null);
+    try {
+      const res = await fetch(`/api/taller/materials/${mat.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          status: "comprado",
+          unitActualCost: Number(buyUnitCost || 0),
+          supplier: buySupplier,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "No se pudo actualizar.");
+      setBuyingProjMatId(null);
+      await onReload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error marcando comprado.");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const startEdit = (item: InventoryItem) => {
     setEditingId(item.id);
     setEditName(item.name);
     setEditCategory(item.category);
     setEditQty(String(item.quantityAvailable));
+    setEditNeeded(String(item.neededToBuy));
     setEditUnit(item.unit);
     setEditUnitCost(String(item.unitCost));
     setEditSupplier(item.supplier);
@@ -160,6 +307,7 @@ export function BodegaView({ items, onReload }: BodegaViewProps) {
           name: editName,
           category: editCategory,
           quantityAvailable: Number(editQty || 0),
+          neededToBuy: Number(editNeeded || 0),
           unit: editUnit || "und",
           unitCost: Number(editUnitCost || 0),
           supplier: editSupplier,
@@ -199,6 +347,352 @@ export function BodegaView({ items, onReload }: BodegaViewProps) {
     Math.max(0, Number(qty || 0)) * Math.max(0, Number(unitCost || 0))
   );
 
+  const renderInventoryCard = (item: InventoryItem) => {
+    const isEditing = editingId === item.id;
+    const isBuying = buyingInvId === item.id;
+    const isBusy = busyId === item.id;
+    const lineTotal = Math.round(item.quantityAvailable * item.unitCost);
+    const outOfStock = item.quantityAvailable <= 0;
+
+    return (
+      <div
+        key={item.id}
+        className="rounded-2xl border border-white/10 bg-[#0e0d14] p-3.5 sm:p-4 space-y-2.5"
+      >
+        {!isEditing ? (
+          <>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-1 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-sm font-medium text-white">
+                    {item.name}
+                  </span>
+                  <span
+                    className={`text-[11px] rounded-full border px-2.5 py-0.5 font-medium ${
+                      outOfStock
+                        ? "bg-rose-500/15 text-rose-300 border-rose-400/30"
+                        : "bg-emerald-500/15 text-emerald-300 border-emerald-400/30"
+                    }`}
+                  >
+                    {outOfStock
+                      ? "Agotado (0)"
+                      : `${item.quantityAvailable} ${item.unit} disp.`}
+                  </span>
+                  {item.neededToBuy > 0 && (
+                    <span className="text-[11px] rounded-full border px-2.5 py-0.5 font-medium bg-amber-500/15 text-amber-300 border-amber-400/30">
+                      Falta comprar: {item.neededToBuy} {item.unit}
+                    </span>
+                  )}
+                  <span className="text-[11px] text-[#9d98b4]">
+                    · {item.category}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#9d98b4]">
+                  {item.supplier && (
+                    <span className="inline-flex items-center gap-1 text-[#c8c3f2]">
+                      <MapPin className="w-3 h-3" />
+                      {item.supplier}
+                    </span>
+                  )}
+                  {item.lastPurchasedAt && (
+                    <span>Compra: {item.lastPurchasedAt}</span>
+                  )}
+                </div>
+
+                {item.notes && (
+                  <p className="text-xs text-[#9d98b4]">{item.notes}</p>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 shrink-0">
+                <div className="text-left sm:text-right mr-1">
+                  <p className="text-sm font-semibold text-white">
+                    {formatMoney(item.unitCost)}{" "}
+                    <span className="text-[11px] font-normal text-[#9d98b4]">
+                      c/u
+                    </span>
+                  </p>
+                  <p className="text-[11px] text-[#9d98b4]">
+                    {stockFilter === "por_comprar"
+                      ? `Est: ${formatMoney(Math.round(item.neededToBuy * item.unitCost))}`
+                      : `Stock: ${formatMoney(lineTotal)}`}
+                  </p>
+                </div>
+
+                {stockFilter === "por_comprar" ? (
+                  <>
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => startConfirmInvPurchase(item)}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/35 px-3 py-1.5 text-xs font-medium text-emerald-200 hover:bg-emerald-500/30"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      Ya lo compré
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => handleQueueRestock(item, 0)}
+                      className="rounded-xl border border-white/12 px-2.5 py-1.5 text-[11px] text-[#9d98b4] hover:text-white"
+                      title="Quitar de lista por comprar"
+                    >
+                      Quitar
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <div className="inline-flex items-center rounded-xl border border-white/12 bg-black/40">
+                      <button
+                        type="button"
+                        disabled={isBusy || outOfStock}
+                        onClick={() => handleStepQty(item, -1)}
+                        aria-label="Restar 1"
+                        className="p-2 text-[#9d98b4] hover:text-white disabled:opacity-35"
+                      >
+                        <Minus className="w-3.5 h-3.5" />
+                      </button>
+                      <span className="px-2 text-xs font-medium text-white min-w-[2.2rem] text-center">
+                        {item.quantityAvailable}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => handleStepQty(item, 1)}
+                        aria-label="Sumar 1"
+                        className="p-2 text-[#9d98b4] hover:text-white"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                    {item.neededToBuy <= 0 && (
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => handleQueueRestock(item, 1)}
+                        title="Agregar a Por comprar"
+                        className="p-2 rounded-lg border border-amber-400/25 text-amber-300/80 hover:text-amber-200 hover:bg-amber-500/10"
+                      >
+                        <ShoppingCart className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => startEdit(item)}
+                  aria-label={`Editar ${item.name}`}
+                  className="p-2 rounded-lg border border-white/10 text-[#9d98b4] hover:text-white hover:bg-white/5"
+                >
+                  <Edit3 className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  disabled={isBusy}
+                  onClick={() => handleDelete(item)}
+                  aria-label={`Eliminar ${item.name}`}
+                  className="p-2 rounded-lg border border-white/10 text-rose-300/80 hover:text-rose-200 hover:bg-rose-500/10"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+
+            {isBuying && (
+              <div className="pt-2.5 border-t border-white/10 grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div>
+                  <label className="block text-[10px] text-[#9d98b4] mb-1">
+                    Cantidad comprada
+                  </label>
+                  <input
+                    type="number"
+                    min="0.01"
+                    step="0.01"
+                    value={buyQty}
+                    onChange={(e) => setBuyQty(e.target.value)}
+                    className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-1.5 text-xs text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] text-[#9d98b4] mb-1">
+                    Costo unit. real
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="100"
+                    value={buyUnitCost}
+                    onChange={(e) => setBuyUnitCost(e.target.value)}
+                    className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-1.5 text-xs text-white"
+                  />
+                </div>
+                <div className="col-span-2">
+                  <label className="block text-[10px] text-[#9d98b4] mb-1">
+                    Dónde se compró
+                  </label>
+                  <input
+                    value={buySupplier}
+                    onChange={(e) => setBuySupplier(e.target.value)}
+                    placeholder="Tienda o lugar"
+                    className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-1.5 text-xs text-white"
+                  />
+                </div>
+                <div className="col-span-2 sm:col-span-4 flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setBuyingInvId(null)}
+                    className="rounded-lg border border-white/12 px-3 py-1.5 text-xs text-[#9d98b4]"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => handleConfirmInvPurchase(item)}
+                    className="rounded-lg bg-emerald-400 text-[#010103] font-semibold px-3.5 py-1.5 text-xs"
+                  >
+                    {isBusy ? "Guardando..." : "Sumar a Bodega"}
+                  </button>
+                </div>
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
+            <div className="col-span-2 sm:col-span-3">
+              <label className="block text-[10px] text-[#9d98b4] mb-1">
+                Material
+              </label>
+              <input
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+                className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-2 text-xs text-white"
+              />
+            </div>
+            <div className="col-span-2 sm:col-span-3">
+              <label className="block text-[10px] text-[#9d98b4] mb-1">
+                Categoría
+              </label>
+              <select
+                value={editCategory}
+                onChange={(e) =>
+                  setEditCategory(e.target.value as MaterialCategory)
+                }
+                className="w-full rounded-lg border border-white/15 bg-black/70 px-2.5 py-2 text-xs text-white"
+              >
+                {MATERIAL_CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-[10px] text-[#9d98b4] mb-1">
+                Disponible
+              </label>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={editQty}
+                onChange={(e) => setEditQty(e.target.value)}
+                className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-2 text-xs text-white"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] text-[#9d98b4] mb-1">
+                Por comprar
+              </label>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={editNeeded}
+                onChange={(e) => setEditNeeded(e.target.value)}
+                className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-2 text-xs text-white"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] text-[#9d98b4] mb-1">
+                Unidad
+              </label>
+              <input
+                value={editUnit}
+                onChange={(e) => setEditUnit(e.target.value)}
+                className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-2 text-xs text-white"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] text-[#9d98b4] mb-1">
+                Costo unitario
+              </label>
+              <input
+                type="number"
+                min="0"
+                step="100"
+                value={editUnitCost}
+                onChange={(e) => setEditUnitCost(e.target.value)}
+                className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-2 text-xs text-white"
+              />
+            </div>
+            <div className="col-span-2 sm:col-span-2">
+              <label className="block text-[10px] text-[#9d98b4] mb-1">
+                Última compra
+              </label>
+              <input
+                type="date"
+                value={editDate}
+                onChange={(e) => setEditDate(e.target.value)}
+                className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-2 text-xs text-white"
+              />
+            </div>
+            <div className="col-span-2 sm:col-span-3">
+              <label className="block text-[10px] text-[#9d98b4] mb-1">
+                Dónde se compró
+              </label>
+              <input
+                value={editSupplier}
+                onChange={(e) => setEditSupplier(e.target.value)}
+                className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-2 text-xs text-white"
+              />
+            </div>
+            <div className="col-span-2 sm:col-span-3">
+              <label className="block text-[10px] text-[#9d98b4] mb-1">
+                Notas
+              </label>
+              <input
+                value={editNotes}
+                onChange={(e) => setEditNotes(e.target.value)}
+                className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-2 text-xs text-white"
+              />
+            </div>
+            <div className="col-span-2 sm:col-span-6 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setEditingId(null)}
+                className="rounded-lg border border-white/12 px-3 py-1.5 text-xs text-[#9d98b4]"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={() => handleSaveEdit(item.id)}
+                className="rounded-lg bg-[#c8c3f2] text-[#010103] font-semibold px-3.5 py-1.5 text-xs"
+              >
+                {isBusy ? "Guardando..." : "Guardar"}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -207,26 +701,34 @@ export function BodegaView({ items, onReload }: BodegaViewProps) {
             Bodega del taller
           </h2>
           <p className="text-xs text-[#9d98b4]">
-            Registra qué materiales tienes disponibles, su costo unitario y en
-            qué tienda los compraste.
+            Controla qué tienes, dónde lo compraste y qué te hace falta por
+            comprar.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <a
             href="/api/taller/export?format=inventory-csv"
             className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/12 bg-white/5 px-3 py-2.5 text-xs text-white hover:bg-white/10"
           >
             <Download className="w-3.5 h-3.5" />
-            CSV Bodega
+            CSV
           </a>
           <button
             type="button"
-            onClick={() => setShowAddForm((v) => !v)}
+            onClick={() => openForm("buy")}
+            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-500/15 px-3.5 py-2.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/25"
+          >
+            <ShoppingCart className="w-3.5 h-3.5" />
+            Anotar por comprar
+          </button>
+          <button
+            type="button"
+            onClick={() => openForm("stock")}
             className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#c8c3f2] px-4 py-2.5 text-xs font-semibold text-[#010103] hover:bg-[#d8d4f7]"
           >
             <Plus className="w-4 h-4" />
-            Registrar en bodega
+            Registrar stock
           </button>
         </div>
       </div>
@@ -234,17 +736,21 @@ export function BodegaView({ items, onReload }: BodegaViewProps) {
       {/* Métricas de bodega */}
       <div className="grid grid-cols-3 gap-2.5">
         <div className="rounded-xl border border-white/10 bg-[#0e0d14] p-3">
-          <p className="text-[11px] text-[#9d98b4]">Materiales</p>
-          <p className="text-base sm:text-lg font-semibold text-white mt-0.5">
-            {items.length}
-          </p>
-        </div>
-        <div className="rounded-xl border border-white/10 bg-[#0e0d14] p-3">
           <p className="text-[11px] text-[#9d98b4]">Con stock</p>
           <p className="text-base sm:text-lg font-semibold text-emerald-300 mt-0.5">
             {inStockCount}
           </p>
         </div>
+        <button
+          type="button"
+          onClick={() => setStockFilter("por_comprar")}
+          className="text-left rounded-xl border border-amber-400/25 bg-[#0e0d14] p-3 hover:border-amber-400/50 transition"
+        >
+          <p className="text-[11px] text-amber-300">Por comprar</p>
+          <p className="text-base sm:text-lg font-semibold text-white mt-0.5">
+            {totalToBuyCount}
+          </p>
+        </button>
         <div className="rounded-xl border border-white/10 bg-[#0e0d14] p-3">
           <p className="text-[11px] text-[#9d98b4]">Valor en bodega</p>
           <p className="text-base sm:text-lg font-semibold text-[#c8c3f2] mt-0.5">
@@ -259,12 +765,31 @@ export function BodegaView({ items, onReload }: BodegaViewProps) {
         </div>
       )}
 
-      {/* Formulario agregar a bodega */}
-      {showAddForm && (
+      {/* Formulario agregar (stock o por comprar) */}
+      {formMode !== "none" && (
         <form
           onSubmit={handleAdd}
-          className="rounded-2xl border border-[#c8c3f2]/30 bg-[#0e0d14] p-4 grid grid-cols-2 sm:grid-cols-6 gap-3"
+          className={`rounded-2xl border p-4 grid grid-cols-2 sm:grid-cols-6 gap-3 bg-[#0e0d14] ${
+            formMode === "buy"
+              ? "border-amber-400/35"
+              : "border-[#c8c3f2]/30"
+          }`}
         >
+          <div className="col-span-2 sm:col-span-6 flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-white">
+              {formMode === "buy"
+                ? "Anotar material que falta por comprar"
+                : "Registrar material comprado en bodega"}
+            </h3>
+            <button
+              type="button"
+              onClick={() => setFormMode("none")}
+              className="text-xs text-[#9d98b4] hover:text-white"
+            >
+              Cerrar
+            </button>
+          </div>
+
           <div className="col-span-2 sm:col-span-3">
             <label className="block text-[11px] text-[#9d98b4] mb-1">
               Material *
@@ -272,7 +797,7 @@ export function BodegaView({ items, onReload }: BodegaViewProps) {
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Ej. Moño satinado, porcelanicrón, silicona"
+              placeholder="Ej. Pistola de silicona, porcelanicrón, moños"
               required
               className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2.5 text-sm text-white"
             />
@@ -297,7 +822,7 @@ export function BodegaView({ items, onReload }: BodegaViewProps) {
 
           <div className="col-span-1 sm:col-span-1">
             <label className="block text-[11px] text-[#9d98b4] mb-1">
-              Cant. comprada
+              {formMode === "buy" ? "Cant. a comprar" : "Cant. comprada"}
             </label>
             <input
               type="number"
@@ -323,7 +848,9 @@ export function BodegaView({ items, onReload }: BodegaViewProps) {
 
           <div className="col-span-2 sm:col-span-2">
             <label className="block text-[11px] text-[#9d98b4] mb-1">
-              Costo unitario (COP)
+              {formMode === "buy"
+                ? "Costo unit. estimado"
+                : "Costo unitario (COP)"}
             </label>
             <input
               type="number"
@@ -336,31 +863,39 @@ export function BodegaView({ items, onReload }: BodegaViewProps) {
             />
           </div>
 
-          <div className="col-span-2 sm:col-span-2">
-            <label className="block text-[11px] text-[#9d98b4] mb-1">
-              Fecha de compra
-            </label>
-            <input
-              type="date"
-              value={purchasedAt}
-              onChange={(e) => setPurchasedAt(e.target.value)}
-              className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2.5 text-sm text-white"
-            />
-          </div>
+          {formMode === "stock" && (
+            <div className="col-span-2 sm:col-span-2">
+              <label className="block text-[11px] text-[#9d98b4] mb-1">
+                Fecha de compra
+              </label>
+              <input
+                type="date"
+                value={purchasedAt}
+                onChange={(e) => setPurchasedAt(e.target.value)}
+                className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2.5 text-sm text-white"
+              />
+            </div>
+          )}
 
-          <div className="col-span-2 sm:col-span-3">
+          <div
+            className={`col-span-2 ${formMode === "buy" ? "sm:col-span-2" : "sm:col-span-3"}`}
+          >
             <label className="block text-[11px] text-[#9d98b4] mb-1">
-              Dónde se compró (tienda / lugar)
+              {formMode === "buy"
+                ? "Dónde comprarlo (tienda)"
+                : "Dónde se compró (tienda / lugar)"}
             </label>
             <input
               value={supplier}
               onChange={(e) => setSupplier(e.target.value)}
-              placeholder="Ej. Panamericana, Centro local 12, MercadoLibre"
+              placeholder="Ej. Panamericana, Centro local 12"
               className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2.5 text-sm text-white"
             />
           </div>
 
-          <div className="col-span-2 sm:col-span-3">
+          <div
+            className={`col-span-2 ${formMode === "buy" ? "sm:col-span-6" : "sm:col-span-3"}`}
+          >
             <label className="block text-[11px] text-[#9d98b4] mb-1">
               Notas (referencia, color, tamaño)
             </label>
@@ -374,7 +909,9 @@ export function BodegaView({ items, onReload }: BodegaViewProps) {
 
           <div className="col-span-2 sm:col-span-6 flex flex-wrap items-center justify-between gap-2 pt-1">
             <p className="text-xs text-[#c8c3f2]">
-              Total inventario:{" "}
+              {formMode === "buy"
+                ? "Estimado compra: "
+                : "Total inventario: "}
               <span className="font-semibold">
                 {formatMoney(addPreviewTotal)}
               </span>
@@ -382,7 +919,7 @@ export function BodegaView({ items, onReload }: BodegaViewProps) {
             <div className="flex gap-2">
               <button
                 type="button"
-                onClick={() => setShowAddForm(false)}
+                onClick={() => setFormMode("none")}
                 className="rounded-xl border border-white/12 px-3.5 py-2 text-xs text-[#9d98b4]"
               >
                 Cancelar
@@ -390,12 +927,18 @@ export function BodegaView({ items, onReload }: BodegaViewProps) {
               <button
                 type="submit"
                 disabled={busyId === "add-inv"}
-                className="rounded-xl bg-[#c8c3f2] text-[#010103] font-semibold px-4 py-2 text-xs flex items-center gap-1.5"
+                className={`rounded-xl font-semibold px-4 py-2 text-xs flex items-center gap-1.5 ${
+                  formMode === "buy"
+                    ? "bg-amber-300 text-[#010103]"
+                    : "bg-[#c8c3f2] text-[#010103]"
+                }`}
               >
                 {busyId === "add-inv" && (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 )}
-                Guardar en bodega
+                {formMode === "buy"
+                  ? "Agregar a Por comprar"
+                  : "Guardar en bodega"}
               </button>
             </div>
           </div>
@@ -409,15 +952,16 @@ export function BodegaView({ items, onReload }: BodegaViewProps) {
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar material o dónde se compró..."
+            placeholder="Buscar material, proyecto o tienda..."
             className="w-full rounded-xl border border-white/12 bg-[#0e0d14] pl-9 pr-3 py-2 text-xs text-white placeholder:text-white/35"
           />
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           {(
             [
               ["todos", "Todos"],
               ["con_stock", "Con stock"],
+              ["por_comprar", `Por comprar (${totalToBuyCount})`],
               ["agotados", "Agotados"],
             ] as const
           ).map(([key, label]) => (
@@ -427,7 +971,9 @@ export function BodegaView({ items, onReload }: BodegaViewProps) {
               onClick={() => setStockFilter(key)}
               className={`rounded-full px-3 py-1.5 text-xs font-medium border transition ${
                 stockFilter === key
-                  ? "bg-[#c8c3f2] text-[#010103] border-[#c8c3f2]"
+                  ? key === "por_comprar"
+                    ? "bg-amber-300 text-[#010103] border-amber-300"
+                    : "bg-[#c8c3f2] text-[#010103] border-[#c8c3f2]"
                   : "bg-white/5 text-[#9d98b4] border-white/10 hover:text-white"
               }`}
             >
@@ -437,247 +983,184 @@ export function BodegaView({ items, onReload }: BodegaViewProps) {
         </div>
       </div>
 
-      {/* Lista de inventario */}
-      {filtered.length === 0 ? (
+      {/* Vista unificada "Por comprar" */}
+      {stockFilter === "por_comprar" ? (
+        <div className="space-y-4">
+          <div className="rounded-xl border border-amber-400/25 bg-amber-500/10 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="text-amber-200 font-medium">
+              Lista unificada de compras ({totalToBuyCount} ítems)
+            </span>
+            <span className="text-white font-semibold">
+              Estimado total: {formatMoney(totalEstimatedShopping)}
+            </span>
+          </div>
+
+          {/* Bloque A: Lista de Bodega */}
+          <div className="space-y-2.5">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#9d98b4]">
+              Para la Bodega / Reposición ({filtered.length})
+            </h3>
+            {filtered.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-white/15 p-5 text-center text-xs text-[#9d98b4]">
+                No tienes compras pendientes en Bodega. Usa &quot;Anotar por
+                comprar&quot; o el ícono de carrito en cualquier material
+                agotado.
+              </div>
+            ) : (
+              filtered.map(renderInventoryCard)
+            )}
+          </div>
+
+          {/* Bloque B: Faltantes de Proyectos activos */}
+          <div className="space-y-2.5">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#9d98b4]">
+              Faltantes en Proyectos en curso ({filteredPendingProjects.length})
+            </h3>
+            {filteredPendingProjects.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-white/15 p-5 text-center text-xs text-[#9d98b4]">
+                Tus proyectos en curso no tienen materiales pendientes por
+                comprar.
+              </div>
+            ) : (
+              filteredPendingProjects.map((mat) => {
+                const isBuying = buyingProjMatId === mat.id;
+                const isBusy = busyId === mat.id;
+                return (
+                  <div
+                    key={mat.id}
+                    className="rounded-2xl border border-white/10 bg-[#0e0d14] p-3.5 sm:p-4 space-y-2.5"
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="space-y-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-sm font-medium text-white">
+                            {mat.name}
+                          </span>
+                          <span className="text-[11px] rounded-md bg-white/5 border border-white/10 px-2 py-0.5 text-[#9d98b4]">
+                            {mat.quantityNeeded} {mat.unit}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => onOpenProject(mat.projectId)}
+                            className="inline-flex items-center gap-1 text-[11px] rounded-full bg-[#c8c3f2]/15 border border-[#c8c3f2]/30 px-2.5 py-0.5 text-[#c8c3f2] hover:bg-[#c8c3f2]/25"
+                          >
+                            <FolderKanban className="w-3 h-3" />
+                            {mat.projectName}
+                          </button>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-x-3 text-[11px] text-[#9d98b4]">
+                          <span>
+                            Est:{" "}
+                            {formatMoney(
+                              mat.unitEstimatedCost
+                            )}{" "}
+                            c/u
+                          </span>
+                          {mat.supplier && (
+                            <span className="inline-flex items-center gap-1 text-[#c8c3f2]">
+                              <MapPin className="w-3 h-3" />
+                              {mat.supplier}
+                            </span>
+                          )}
+                        </div>
+                        {mat.notes && (
+                          <p className="text-xs text-[#9d98b4]">{mat.notes}</p>
+                        )}
+                      </div>
+
+                      <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                        <div className="text-left sm:text-right">
+                          <p className="text-sm font-semibold text-white">
+                            {formatMoney(mat.estimatedCost)}
+                          </p>
+                          <p className="text-[10px] text-[#9d98b4]">
+                            Total est.
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => startConfirmProjectPurchase(mat)}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/35 px-3 py-1.5 text-xs font-medium text-emerald-200 hover:bg-emerald-500/30"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          Marcar comprado
+                        </button>
+                      </div>
+                    </div>
+
+                    {isBuying && (
+                      <div className="pt-2.5 border-t border-white/10 grid grid-cols-2 sm:grid-cols-3 gap-2">
+                        <div>
+                          <label className="block text-[10px] text-[#9d98b4] mb-1">
+                            Valor unit. real ({mat.quantityNeeded} {mat.unit})
+                          </label>
+                          <input
+                            type="number"
+                            min="0"
+                            step="100"
+                            value={buyUnitCost}
+                            onChange={(e) => setBuyUnitCost(e.target.value)}
+                            className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-1.5 text-xs text-white"
+                          />
+                        </div>
+                        <div className="col-span-1 sm:col-span-2">
+                          <label className="block text-[10px] text-[#9d98b4] mb-1">
+                            Dónde se compró
+                          </label>
+                          <input
+                            value={buySupplier}
+                            onChange={(e) => setBuySupplier(e.target.value)}
+                            placeholder="Tienda o lugar"
+                            className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-1.5 text-xs text-white"
+                          />
+                        </div>
+                        <div className="col-span-2 sm:col-span-3 flex items-center justify-between gap-2">
+                          <span className="text-[11px] text-[#c8c3f2]">
+                            Total:{" "}
+                            {formatMoney(
+                              Math.round(
+                                Number(buyQty || 1) * Number(buyUnitCost || 0)
+                              )
+                            )}
+                          </span>
+                          <div className="flex gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setBuyingProjMatId(null)}
+                              className="rounded-lg border border-white/12 px-3 py-1.5 text-xs text-[#9d98b4]"
+                            >
+                              Cancelar
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => handleConfirmProjectPurchase(mat)}
+                              className="rounded-lg bg-emerald-400 text-[#010103] font-semibold px-3.5 py-1.5 text-xs"
+                            >
+                              {isBusy ? "Guardando..." : "Confirmar compra"}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+      ) : filtered.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-white/15 p-8 text-center text-xs text-[#9d98b4] space-y-1">
           <Package className="w-6 h-6 mx-auto text-[#c8c3f2]/60" />
           <p>
             {items.length === 0
-              ? 'Tu bodega está vacía. Usa "Registrar en bodega" para empezar tu inventario.'
-              : "No hay materiales que coincidan con la búsqueda."}
+              ? 'Tu bodega está vacía. Usa "Registrar stock" o "Anotar por comprar".'
+              : "No hay materiales que coincidan con esta vista."}
           </p>
         </div>
       ) : (
-        <div className="space-y-2.5">
-          {filtered.map((item) => {
-            const isEditing = editingId === item.id;
-            const isBusy = busyId === item.id;
-            const lineTotal = Math.round(
-              item.quantityAvailable * item.unitCost
-            );
-            const outOfStock = item.quantityAvailable <= 0;
-
-            return (
-              <div
-                key={item.id}
-                className="rounded-2xl border border-white/10 bg-[#0e0d14] p-3.5 sm:p-4"
-              >
-                {!isEditing ? (
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="space-y-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-sm font-medium text-white">
-                          {item.name}
-                        </span>
-                        <span
-                          className={`text-[11px] rounded-full border px-2.5 py-0.5 font-medium ${
-                            outOfStock
-                              ? "bg-rose-500/15 text-rose-300 border-rose-400/30"
-                              : "bg-emerald-500/15 text-emerald-300 border-emerald-400/30"
-                          }`}
-                        >
-                          {outOfStock
-                            ? "Agotado (0)"
-                            : `${item.quantityAvailable} ${item.unit} disp.`}
-                        </span>
-                        <span className="text-[11px] text-[#9d98b4]">
-                          · {item.category}
-                        </span>
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#9d98b4]">
-                        {item.supplier && (
-                          <span className="inline-flex items-center gap-1 text-[#c8c3f2]">
-                            <MapPin className="w-3 h-3" />
-                            {item.supplier}
-                          </span>
-                        )}
-                        {item.lastPurchasedAt && (
-                          <span>Compra: {item.lastPurchasedAt}</span>
-                        )}
-                      </div>
-
-                      {item.notes && (
-                        <p className="text-xs text-[#9d98b4]">{item.notes}</p>
-                      )}
-                    </div>
-
-                    <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0">
-                      <div className="text-left sm:text-right mr-1">
-                        <p className="text-sm font-semibold text-white">
-                          {formatMoney(item.unitCost)}{" "}
-                          <span className="text-[11px] font-normal text-[#9d98b4]">
-                            c/u
-                          </span>
-                        </p>
-                        <p className="text-[11px] text-[#9d98b4]">
-                          Stock: {formatMoney(lineTotal)}
-                        </p>
-                      </div>
-
-                      <div className="inline-flex items-center rounded-xl border border-white/12 bg-black/40">
-                        <button
-                          type="button"
-                          disabled={isBusy || outOfStock}
-                          onClick={() => handleStepQty(item, -1)}
-                          aria-label="Restar 1"
-                          className="p-2 text-[#9d98b4] hover:text-white disabled:opacity-35"
-                        >
-                          <Minus className="w-3.5 h-3.5" />
-                        </button>
-                        <span className="px-2 text-xs font-medium text-white min-w-[2.2rem] text-center">
-                          {item.quantityAvailable}
-                        </span>
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => handleStepQty(item, 1)}
-                          aria-label="Sumar 1"
-                          className="p-2 text-[#9d98b4] hover:text-white"
-                        >
-                          <Plus className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => startEdit(item)}
-                        aria-label={`Editar ${item.name}`}
-                        className="p-2 rounded-lg border border-white/10 text-[#9d98b4] hover:text-white hover:bg-white/5"
-                      >
-                        <Edit3 className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => handleDelete(item)}
-                        aria-label={`Eliminar ${item.name}`}
-                        className="p-2 rounded-lg border border-white/10 text-rose-300/80 hover:text-rose-200 hover:bg-rose-500/10"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
-                    <div className="col-span-2 sm:col-span-3">
-                      <label className="block text-[10px] text-[#9d98b4] mb-1">
-                        Material
-                      </label>
-                      <input
-                        value={editName}
-                        onChange={(e) => setEditName(e.target.value)}
-                        className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-2 text-xs text-white"
-                      />
-                    </div>
-                    <div className="col-span-2 sm:col-span-3">
-                      <label className="block text-[10px] text-[#9d98b4] mb-1">
-                        Categoría
-                      </label>
-                      <select
-                        value={editCategory}
-                        onChange={(e) =>
-                          setEditCategory(e.target.value as MaterialCategory)
-                        }
-                        className="w-full rounded-lg border border-white/15 bg-black/70 px-2.5 py-2 text-xs text-white"
-                      >
-                        {MATERIAL_CATEGORIES.map((cat) => (
-                          <option key={cat} value={cat}>
-                            {cat}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-[10px] text-[#9d98b4] mb-1">
-                        Disponible
-                      </label>
-                      <input
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        value={editQty}
-                        onChange={(e) => setEditQty(e.target.value)}
-                        className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-2 text-xs text-white"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[10px] text-[#9d98b4] mb-1">
-                        Unidad
-                      </label>
-                      <input
-                        value={editUnit}
-                        onChange={(e) => setEditUnit(e.target.value)}
-                        className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-2 text-xs text-white"
-                      />
-                    </div>
-                    <div className="col-span-1 sm:col-span-2">
-                      <label className="block text-[10px] text-[#9d98b4] mb-1">
-                        Costo unitario
-                      </label>
-                      <input
-                        type="number"
-                        min="0"
-                        step="100"
-                        value={editUnitCost}
-                        onChange={(e) => setEditUnitCost(e.target.value)}
-                        className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-2 text-xs text-white"
-                      />
-                    </div>
-                    <div className="col-span-1 sm:col-span-2">
-                      <label className="block text-[10px] text-[#9d98b4] mb-1">
-                        Última compra
-                      </label>
-                      <input
-                        type="date"
-                        value={editDate}
-                        onChange={(e) => setEditDate(e.target.value)}
-                        className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-2 text-xs text-white"
-                      />
-                    </div>
-                    <div className="col-span-2 sm:col-span-3">
-                      <label className="block text-[10px] text-[#9d98b4] mb-1">
-                        Dónde se compró
-                      </label>
-                      <input
-                        value={editSupplier}
-                        onChange={(e) => setEditSupplier(e.target.value)}
-                        className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-2 text-xs text-white"
-                      />
-                    </div>
-                    <div className="col-span-2 sm:col-span-3">
-                      <label className="block text-[10px] text-[#9d98b4] mb-1">
-                        Notas
-                      </label>
-                      <input
-                        value={editNotes}
-                        onChange={(e) => setEditNotes(e.target.value)}
-                        className="w-full rounded-lg border border-white/15 bg-black/50 px-2.5 py-2 text-xs text-white"
-                      />
-                    </div>
-                    <div className="col-span-2 sm:col-span-6 flex justify-end gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setEditingId(null)}
-                        className="rounded-lg border border-white/12 px-3 py-1.5 text-xs text-[#9d98b4]"
-                      >
-                        Cancelar
-                      </button>
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => handleSaveEdit(item.id)}
-                        className="rounded-lg bg-[#c8c3f2] text-[#010103] font-semibold px-3.5 py-1.5 text-xs"
-                      >
-                        {isBusy ? "Guardando..." : "Guardar"}
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
+        <div className="space-y-2.5">{filtered.map(renderInventoryCard)}</div>
       )}
     </div>
   );

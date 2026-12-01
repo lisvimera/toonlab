@@ -1,4 +1,8 @@
-import { deleteInventoryItem, updateInventoryItem } from "@/lib/taller/db";
+import {
+  deleteInventoryItem,
+  markInventoryPurchased,
+  updateInventoryItem,
+} from "@/lib/taller/db";
 import {
   handleApiError,
   jsonNoStore,
@@ -18,11 +22,17 @@ export async function PATCH(req: Request, context: RouteContext) {
     name?: string;
     category?: MaterialCategory;
     quantityAvailable?: number;
+    neededToBuy?: number;
     unit?: string;
     unitCost?: number;
     supplier?: string;
     lastPurchasedAt?: string | null;
     notes?: string;
+    markPurchased?: {
+      boughtQty?: number;
+      unitCost?: number;
+      supplier?: string;
+    };
   }>(req);
 
   if (!body) return jsonNoStore({ error: "Cuerpo JSON inválido." }, 400);
@@ -34,7 +44,10 @@ export async function PATCH(req: Request, context: RouteContext) {
   }
 
   try {
-    const item = await updateInventoryItem(id, body);
+    const item = body.markPurchased
+      ? await markInventoryPurchased(id, body.markPurchased)
+      : await updateInventoryItem(id, body);
+
     if (!item) {
       return jsonNoStore({ error: "Material no encontrado en bodega." }, 404);
     }

@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import {
   InventoryItem,
+  PendingProjectMaterial,
   ProjectStatus,
   ProjectSummary,
   ProjectWithMaterials,
@@ -41,6 +42,9 @@ export function TallerApp() {
   );
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
+  const [pendingProjectMaterials, setPendingProjectMaterials] = useState<
+    PendingProjectMaterial[]
+  >([]);
   const [activeProject, setActiveProject] =
     useState<ProjectWithMaterials | null>(null);
   const [loadingProjects, setLoadingProjects] = useState(false);
@@ -85,6 +89,7 @@ export function TallerApp() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Error cargando bodega.");
       setInventory(data.items ?? []);
+      setPendingProjectMaterials(data.pendingProjectMaterials ?? []);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error cargando bodega.");
     }
@@ -143,6 +148,7 @@ export function TallerApp() {
     setActiveProject(null);
     setProjects([]);
     setInventory([]);
+    setPendingProjectMaterials([]);
     setAuth((prev) => ({ ...prev, authenticated: false }));
   };
 
@@ -300,7 +306,17 @@ export function TallerApp() {
         )}
 
         {activeTab === "bodega" ? (
-          <BodegaView items={inventory} onReload={loadInventory} />
+          <BodegaView
+            items={inventory}
+            pendingProjectMaterials={pendingProjectMaterials}
+            onReload={async () => {
+              await Promise.all([loadInventory(), loadProjects()]);
+            }}
+            onOpenProject={(projectId) => {
+              setActiveTab("proyectos");
+              void loadProjectDetail(projectId);
+            }}
+          />
         ) : activeProject ? (
           <ProjectDetail
             project={activeProject}
