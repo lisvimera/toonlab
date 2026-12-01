@@ -943,7 +943,7 @@ export function ProjectDetail({
             [
               ["todos", `Todos (${project.totalItems})`],
               ["por_comprar", `Por comprar (${project.pendingItems})`],
-              ["en_taller", "En taller"],
+              ["en_taller", "Bodega"],
               ["comprado", "Comprado"],
             ] as const
           ).map(([key, label]) => (
