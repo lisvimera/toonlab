@@ -575,14 +575,6 @@ export function BodegaView({ items, onReload }: BodegaViewProps) {
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <button
             type="button"
-            onClick={() => openForm("buy")}
-            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-500/15 px-3.5 py-2.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/25"
-          >
-            <ShoppingCart className="w-3.5 h-3.5" />
-            Anotar por comprar
-          </button>
-          <button
-            type="button"
             onClick={() => openForm("stock")}
             className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#c8c3f2] px-4 py-2.5 text-xs font-semibold text-[#010103] hover:bg-[#d8d4f7]"
           >

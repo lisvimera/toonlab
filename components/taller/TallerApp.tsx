@@ -265,15 +265,17 @@ export function TallerApp() {
       <header className="sticky top-0 z-20">
         {/* Barra superior negra con LNA centrado igual a la portada */}
         <div className="bg-black border-b border-white/10">
-          <div className="max-w-4xl mx-auto px-4 h-[56px] sm:h-[80px] relative flex items-center justify-end">
-            <div className="absolute left-1/2 -translate-x-1/2 -translate-y-[3px] flex items-center justify-center pointer-events-none">
+          <div className="max-w-4xl mx-auto px-4 h-[56px] sm:h-[68px] grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+            <div className="min-w-0" />
+
+            <div className="flex items-center justify-center">
               <svg
                 viewBox="0 0 260 90"
                 fill="none"
                 xmlns="http://www.w3.org/2000/svg"
                 role="img"
                 aria-label="LNA Artes Plásticas"
-                className="w-[112px] h-[42px] sm:w-[128px] sm:h-[48px]"
+                className="w-[104px] sm:w-[128px] h-auto"
               >
                 <text
                   x="130"
