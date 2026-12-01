@@ -719,14 +719,14 @@ export function ProjectDetail({
                 <div className="rounded-xl border border-white/10 bg-black/40 p-3">
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-[11px] text-[#9d98b4]">Materiales</p>
-                    <span className="text-[11px] text-white/80">
+                    <span className="text-[11px] text-[#9d98b4]">
                       {project.readyItems} / {project.totalItems} listos
                     </span>
                   </div>
                   <div className="mt-1 flex items-baseline justify-between gap-2">
                     <span
                       className={`text-lg font-semibold ${
-                        overBudget ? "text-rose-300" : "text-emerald-300"
+                        overBudget ? "text-rose-300" : "text-white/90"
                       }`}
                     >
                       {formatMoney(project.totalActual)}
@@ -741,7 +741,7 @@ export function ProjectDetail({
                     <div className="mt-2 h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
                       <div
                         className={`h-full transition-all ${
-                          overBudget ? "bg-rose-400" : "bg-emerald-400"
+                          overBudget ? "bg-rose-400" : "bg-white/40"
                         }`}
                         style={{ width: `${budgetUsagePct}%` }}
                       />
@@ -749,7 +749,7 @@ export function ProjectDetail({
                   ) : (
                     <div className="mt-2 h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
                       <div
-                        className="h-full bg-[#c8c3f2] transition-all"
+                        className="h-full bg-white/40 transition-all"
                         style={{ width: `${materialProgressPct}%` }}
                       />
                     </div>
@@ -769,10 +769,10 @@ export function ProjectDetail({
                     Mano de obra + Margen
                   </p>
                   <div className="mt-1 flex items-baseline justify-between gap-2">
-                    <span className="text-lg font-semibold text-white">
+                    <span className="text-lg font-semibold text-white/90">
                       {formatMoney(pricing.laborCost + pricing.marginAmount)}
                     </span>
-                    <span className="text-[11px] text-amber-300">
+                    <span className="text-[11px] text-[#c8c3f2]">
                       +{Number(laborMarginPct || 0)}% taller
                     </span>
                   </div>
@@ -782,14 +782,21 @@ export function ProjectDetail({
                   </p>
                 </div>
 
-                <div className="rounded-xl border border-[#c8c3f2]/35 bg-[#c8c3f2]/10 p-3">
-                  <p className="text-[11px] text-[#c8c3f2]">Total proyecto</p>
-                  <div className="mt-1 flex items-baseline justify-between gap-2">
-                    <span className="text-xl font-bold text-white">
+                <div className="rounded-xl border border-emerald-400/50 bg-gradient-to-br from-emerald-500/20 via-[#111d18] to-[#0e0d14] p-3.5 shadow-[0_0_24px_rgba(16,185,129,0.14)]">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-semibold text-emerald-300">
+                      Total proyecto
+                    </p>
+                    <span className="text-[10px] font-medium uppercase tracking-wider rounded-full bg-emerald-400/15 border border-emerald-400/30 px-2 py-0.5 text-emerald-200">
+                      Estimado
+                    </span>
+                  </div>
+                  <div className="mt-1.5">
+                    <span className="text-2xl sm:text-[26px] font-bold tracking-tight text-emerald-300">
                       {formatMoney(pricing.suggestedTotal)}
                     </span>
                   </div>
-                  <p className="mt-2 text-[11px] text-[#c8c3f2]/80">
+                  <p className="mt-1.5 text-[11px] text-emerald-100/70">
                     Materiales + Mano de obra + Margen
                   </p>
                 </div>
