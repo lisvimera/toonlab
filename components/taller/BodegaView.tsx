@@ -42,11 +42,7 @@ export function BodegaView({
   >("todos");
   const [formMode, setFormMode] = useState<"none" | "stock" | "buy">("none");
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [buyingInvId, setBuyingInvId] = useState<string | null>(null);
   const [buyingProjMatId, setBuyingProjMatId] = useState<string | null>(null);
-  const [restockingInvId, setRestockingInvId] = useState<string | null>(null);
-  const [restockQty, setRestockQty] = useState("1");
-  const [restockZeroStock, setRestockZeroStock] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -196,28 +192,33 @@ export function BodegaView({
     }
   };
 
-  const startQueueRestock = (item: InventoryItem) => {
-    setBuyingInvId(null);
-    setEditingId(null);
-    setRestockingInvId((prev) => (prev === item.id ? null : item.id));
-    setRestockQty(item.neededToBuy > 0 ? String(item.neededToBuy) : "1");
-    setRestockZeroStock(false);
-  };
-
-  const handleQueueRestock = async (
+  const handleSetBodegaStatus = async (
     item: InventoryItem,
-    amount: number,
-    clearStock = false
+    target: "en_stock" | "por_comprar"
   ) => {
+    const isAlreadyInStock = item.quantityAvailable > 0 && item.neededToBuy <= 0;
+    const isAlreadyToBuy = item.neededToBuy > 0 && item.quantityAvailable <= 0;
+
+    if (target === "en_stock" && isAlreadyInStock) return;
+    if (target === "por_comprar" && isAlreadyToBuy) return;
+
     setBusyId(item.id);
     setError(null);
     try {
-      const payload: { neededToBuy: number; quantityAvailable?: number } = {
-        neededToBuy: amount,
-      };
-      if (clearStock) {
-        payload.quantityAvailable = 0;
-      }
+      const today = new Date().toISOString().slice(0, 10);
+      const payload =
+        target === "en_stock"
+          ? {
+              neededToBuy: 0,
+              quantityAvailable:
+                item.quantityAvailable > 0 ? item.quantityAvailable : 1,
+              lastPurchasedAt: item.lastPurchasedAt ?? today,
+            }
+          : {
+              neededToBuy: item.neededToBuy > 0 ? item.neededToBuy : 1,
+              quantityAvailable: 0,
+            };
+
       const res = await fetch(`/api/taller/inventory/${item.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -225,51 +226,15 @@ export function BodegaView({
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "No se pudo actualizar.");
-      setRestockingInvId(null);
       await onReload();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error actualizando lista.");
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  const startConfirmInvPurchase = (item: InventoryItem) => {
-    setBuyingProjMatId(null);
-    setBuyingInvId(item.id);
-    setBuyQty(String(item.neededToBuy > 0 ? item.neededToBuy : 1));
-    setBuyUnitCost(String(item.unitCost));
-    setBuySupplier(item.supplier);
-  };
-
-  const handleConfirmInvPurchase = async (item: InventoryItem) => {
-    setBusyId(item.id);
-    setError(null);
-    try {
-      const res = await fetch(`/api/taller/inventory/${item.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          markPurchased: {
-            boughtQty: Number(buyQty || 1),
-            unitCost: Number(buyUnitCost || 0),
-            supplier: buySupplier,
-          },
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "No se pudo confirmar.");
-      setBuyingInvId(null);
-      await onReload();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Error confirmando compra.");
+      setError(err instanceof Error ? err.message : "Error cambiando estado.");
     } finally {
       setBusyId(null);
     }
   };
 
   const startConfirmProjectPurchase = (mat: PendingProjectMaterial) => {
-    setBuyingInvId(null);
     setBuyingProjMatId(mat.id);
     setBuyQty(String(mat.quantityNeeded));
     setBuyUnitCost(
@@ -370,11 +335,11 @@ export function BodegaView({
 
   const renderInventoryCard = (item: InventoryItem) => {
     const isEditing = editingId === item.id;
-    const isBuying = buyingInvId === item.id;
-    const isRestocking = restockingInvId === item.id;
     const isBusy = busyId === item.id;
     const lineTotal = Math.round(item.quantityAvailable * item.unitCost);
     const outOfStock = item.quantityAvailable <= 0;
+    const isInStockActive = item.quantityAvailable > 0 && item.neededToBuy <= 0;
+    const isToBuyActive = item.neededToBuy > 0;
 
     return (
       <div
@@ -441,68 +406,61 @@ export function BodegaView({
                   </p>
                 </div>
 
-                {stockFilter === "por_comprar" ? (
-                  <>
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      onClick={() => startConfirmInvPurchase(item)}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/35 px-3 py-1.5 text-xs font-medium text-emerald-200 hover:bg-emerald-500/30"
-                    >
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      Ya lo compré
-                    </button>
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      onClick={() => handleQueueRestock(item, 0)}
-                      className="rounded-xl border border-white/12 px-2.5 py-1.5 text-[11px] text-[#b5b2c9] hover:text-white"
-                      title="Quitar de lista por comprar"
-                    >
-                      Quitar
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <div className="inline-flex items-center rounded-xl border border-white/12 bg-[#161822]">
-                      <button
-                        type="button"
-                        disabled={isBusy || outOfStock}
-                        onClick={() => handleStepQty(item, -1)}
-                        aria-label="Restar 1"
-                        className="p-2 text-[#b5b2c9] hover:text-white disabled:opacity-35"
-                      >
-                        <Minus className="w-3.5 h-3.5" />
-                      </button>
-                      <span className="px-2 text-xs font-medium text-white min-w-[2.2rem] text-center">
-                        {item.quantityAvailable}
-                      </span>
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => handleStepQty(item, 1)}
-                        aria-label="Sumar 1"
-                        className="p-2 text-[#b5b2c9] hover:text-white"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
+                <div className="inline-flex items-center rounded-xl border border-white/12 bg-[#161822]">
+                  <button
+                    type="button"
+                    disabled={isBusy || outOfStock}
+                    onClick={() => handleStepQty(item, -1)}
+                    aria-label="Restar 1"
+                    className="p-2 text-[#b5b2c9] hover:text-white disabled:opacity-35"
+                  >
+                    <Minus className="w-3.5 h-3.5" />
+                  </button>
+                  <span className="px-2 text-xs font-medium text-white min-w-[2.2rem] text-center">
+                    {item.quantityAvailable}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => handleStepQty(item, 1)}
+                    aria-label="Sumar 1"
+                    className="p-2 text-[#b5b2c9] hover:text-white"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                  </button>
+                </div>
 
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      onClick={() => startQueueRestock(item)}
-                      className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-medium transition ${
-                        outOfStock
-                          ? "border-amber-400/45 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30"
-                          : "border-amber-400/25 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20"
-                      }`}
-                    >
-                      <ShoppingCart className="w-3.5 h-3.5" />
-                      {item.neededToBuy > 0 ? "Ajustar compra" : "+ Por comprar"}
-                    </button>
-                  </>
-                )}
+                {/* Dos botones directos de estado: En stock | Por comprar */}
+                <div className="inline-flex items-center rounded-xl border border-white/14 bg-[#161822] p-0.5 gap-0.5">
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => void handleSetBodegaStatus(item, "en_stock")}
+                    className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
+                      isInStockActive
+                        ? "bg-emerald-500/25 text-emerald-200 border border-emerald-400/40"
+                        : "text-[#b5b2c9] hover:text-white border border-transparent"
+                    }`}
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    En stock
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() =>
+                      void handleSetBodegaStatus(item, "por_comprar")
+                    }
+                    className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
+                      isToBuyActive
+                        ? "bg-amber-500/25 text-amber-200 border border-amber-400/40"
+                        : "text-[#b5b2c9] hover:text-white border border-transparent"
+                    }`}
+                  >
+                    <ShoppingCart className="w-3.5 h-3.5" />
+                    Por comprar
+                  </button>
+                </div>
 
                 <button
                   type="button"
@@ -523,120 +481,6 @@ export function BodegaView({
                 </button>
               </div>
             </div>
-
-            {isRestocking && (
-              <div className="pt-2.5 border-t border-white/14 flex flex-wrap items-end justify-between gap-2.5">
-                <div className="flex flex-wrap items-center gap-3">
-                  <div>
-                    <label className="block text-[10px] text-[#b5b2c9] mb-1">
-                      Cantidad a comprar ({item.unit})
-                    </label>
-                    <input
-                      type="number"
-                      min="0.01"
-                      step="0.01"
-                      value={restockQty}
-                      onChange={(e) => setRestockQty(e.target.value)}
-                      className="w-28 rounded-lg border border-white/15 bg-[#151721] px-2.5 py-1.5 text-xs text-white"
-                    />
-                  </div>
-                  {item.quantityAvailable > 0 && (
-                    <label className="flex items-center gap-2 text-xs text-[#b5b2c9] cursor-pointer pt-4">
-                      <input
-                        type="checkbox"
-                        checked={restockZeroStock}
-                        onChange={(e) => setRestockZeroStock(e.target.checked)}
-                        className="rounded border-white/30 accent-amber-300"
-                      />
-                      <span>Se acabó (dejar stock en 0)</span>
-                    </label>
-                  )}
-                </div>
-
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setRestockingInvId(null)}
-                    className="rounded-lg border border-white/12 px-3 py-1.5 text-xs text-[#b5b2c9]"
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    type="button"
-                    disabled={isBusy}
-                    onClick={() =>
-                      handleQueueRestock(
-                        item,
-                        Math.max(0.01, Number(restockQty || 1)),
-                        restockZeroStock
-                      )
-                    }
-                    className="rounded-lg bg-amber-300 text-[#010103] font-semibold px-3.5 py-1.5 text-xs"
-                  >
-                    {isBusy ? "Guardando..." : "Pasar a Por comprar"}
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {isBuying && (
-              <div className="pt-2.5 border-t border-white/14 grid grid-cols-2 sm:grid-cols-4 gap-2">
-                <div>
-                  <label className="block text-[10px] text-[#b5b2c9] mb-1">
-                    Cantidad comprada
-                  </label>
-                  <input
-                    type="number"
-                    min="0.01"
-                    step="0.01"
-                    value={buyQty}
-                    onChange={(e) => setBuyQty(e.target.value)}
-                    className="w-full rounded-lg border border-white/15 bg-[#151721] px-2.5 py-1.5 text-xs text-white"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] text-[#b5b2c9] mb-1">
-                    Costo unit. real
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="100"
-                    value={buyUnitCost}
-                    onChange={(e) => setBuyUnitCost(e.target.value)}
-                    className="w-full rounded-lg border border-white/15 bg-[#151721] px-2.5 py-1.5 text-xs text-white"
-                  />
-                </div>
-                <div className="col-span-2">
-                  <label className="block text-[10px] text-[#b5b2c9] mb-1">
-                    Dónde se compró
-                  </label>
-                  <input
-                    value={buySupplier}
-                    onChange={(e) => setBuySupplier(e.target.value)}
-                    placeholder="Tienda o lugar"
-                    className="w-full rounded-lg border border-white/15 bg-[#151721] px-2.5 py-1.5 text-xs text-white"
-                  />
-                </div>
-                <div className="col-span-2 sm:col-span-4 flex justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setBuyingInvId(null)}
-                    className="rounded-lg border border-white/12 px-3 py-1.5 text-xs text-[#b5b2c9]"
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    type="button"
-                    disabled={isBusy}
-                    onClick={() => handleConfirmInvPurchase(item)}
-                    className="rounded-lg bg-emerald-400 text-[#010103] font-semibold px-3.5 py-1.5 text-xs"
-                  >
-                    {isBusy ? "Guardando..." : "Sumar a Bodega"}
-                  </button>
-                </div>
-              </div>
-            )}
           </>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
@@ -1077,7 +921,7 @@ export function BodegaView({
             {filtered.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-white/15 p-5 text-center text-xs text-[#b5b2c9]">
                 No tienes compras pendientes en Bodega. Usa &quot;Anotar por
-                comprar&quot; o el botón &quot;+ Por comprar&quot; en cualquier
+                comprar&quot; o el botón &quot;Por comprar&quot; en cualquier
                 material.
               </div>
             ) : (

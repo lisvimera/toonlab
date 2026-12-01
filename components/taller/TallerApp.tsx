@@ -268,78 +268,115 @@ export function TallerApp() {
 
   return (
     <div className="min-h-screen bg-[#181a24] text-[#f4f4f8] pb-14">
-      <header className="sticky top-0 z-20 border-b border-white/14 bg-[#181a24]/92 backdrop-blur-md">
-        <div className="max-w-4xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="h-9 w-9 rounded-xl bg-[#c8c3f2]/15 border border-[#c8c3f2]/30 flex items-center justify-center text-[#c8c3f2]">
-              <FolderKanban className="w-4 h-4" />
+      <header className="sticky top-0 z-20">
+        {/* Barra superior negra con LNA centrado igual a la portada */}
+        <div className="bg-black border-b border-white/10">
+          <div className="max-w-4xl mx-auto px-4 h-[56px] sm:h-[68px] grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+            <div className="min-w-0 flex items-center">
+              <span className="hidden sm:inline-block text-xs font-medium tracking-wide text-[#b5b2c9] truncate">
+                Central de Materiales
+              </span>
             </div>
-            <div>
-              <h1 className="text-sm sm:text-base font-semibold text-white leading-tight">
-                ToonLab · Central de Materiales
-              </h1>
-              <p className="text-[11px] text-[#b5b2c9]">
-                Presupuestos, materiales y bodega
-              </p>
-            </div>
-          </div>
 
-          <div className="flex items-center gap-2">
-            <a
-              href="/api/taller/export?format=csv"
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-white/12 bg-white/5 px-3 py-2 text-xs text-white hover:bg-white/10"
-            >
-              <Download className="w-3.5 h-3.5" />
-              CSV
-            </a>
-            <a
-              href="/api/taller/export?format=json"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/12 bg-white/5 px-3 py-2 text-xs text-white hover:bg-white/10"
-              title="Descargar respaldo completo"
-            >
-              <Download className="w-3.5 h-3.5" />
-              Respaldo
-            </a>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/12 bg-white/5 px-3 py-2 text-xs text-[#b5b2c9] hover:text-white"
-              title="Cerrar sesión"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-            </button>
+            <div className="flex items-center justify-center">
+              <svg
+                viewBox="0 0 260 90"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                role="img"
+                aria-label="LNA Artes Plásticas"
+                className="w-[104px] sm:w-[128px] h-auto"
+              >
+                <text
+                  x="130"
+                  y="61"
+                  textAnchor="middle"
+                  fill="white"
+                  fontFamily="Arial, sans-serif"
+                  fontWeight="700"
+                  fontSize="64"
+                  letterSpacing="-3"
+                >
+                  LNA
+                </text>
+                <text
+                  x="130"
+                  y="83"
+                  textAnchor="middle"
+                  fill="#b9bbc6"
+                  fontFamily="Arial, sans-serif"
+                  fontSize="9"
+                  letterSpacing="3"
+                >
+                  ARTES PLÁSTICAS
+                </text>
+              </svg>
+            </div>
+
+            <div className="flex items-center justify-end gap-1.5 sm:gap-2">
+              <a
+                href="/api/taller/export?format=csv"
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-white hover:bg-white/10"
+              >
+                <Download className="w-3.5 h-3.5" />
+                CSV
+              </a>
+              <a
+                href="/api/taller/export?format=json"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-2.5 sm:px-3 py-1.5 text-xs text-white hover:bg-white/10"
+                title="Descargar respaldo completo"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Respaldo</span>
+              </a>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs text-[#b5b2c9] hover:text-white"
+                title="Cerrar sesión"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
         </div>
 
-        {/* Navegación Proyectos / Bodega */}
-        <div className="max-w-4xl mx-auto px-4 pb-3 flex gap-2">
-          <button
-            type="button"
-            onClick={() => setActiveTab("proyectos")}
-            className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold border transition ${
-              activeTab === "proyectos"
-                ? "bg-[#c8c3f2] text-[#010103] border-[#c8c3f2]"
-                : "bg-white/5 text-[#b5b2c9] border-white/14 hover:text-white"
-            }`}
-          >
-            <FolderKanban className="w-3.5 h-3.5" />
-            Proyectos ({projects.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab("bodega");
-              void loadInventory();
-            }}
-            className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold border transition ${
-              activeTab === "bodega"
-                ? "bg-[#c8c3f2] text-[#010103] border-[#c8c3f2]"
-                : "bg-white/5 text-[#b5b2c9] border-white/14 hover:text-white"
-            }`}
-          >
-            <Package className="w-3.5 h-3.5" />
-            Bodega ({inventory.length})
-          </button>
+        {/* Sub-barra de navegación Proyectos / Bodega */}
+        <div className="border-b border-white/14 bg-[#181a24]/95 backdrop-blur-md">
+          <div className="max-w-4xl mx-auto px-4 py-2.5 flex items-center justify-between gap-2">
+            <div className="flex flex-1 sm:flex-none gap-2">
+              <button
+                type="button"
+                onClick={() => setActiveTab("proyectos")}
+                className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold border transition ${
+                  activeTab === "proyectos"
+                    ? "bg-[#c8c3f2] text-[#010103] border-[#c8c3f2]"
+                    : "bg-white/5 text-[#b5b2c9] border-white/14 hover:text-white"
+                }`}
+              >
+                <FolderKanban className="w-3.5 h-3.5" />
+                Proyectos ({projects.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab("bodega");
+                  void loadInventory();
+                }}
+                className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold border transition ${
+                  activeTab === "bodega"
+                    ? "bg-[#c8c3f2] text-[#010103] border-[#c8c3f2]"
+                    : "bg-white/5 text-[#b5b2c9] border-white/14 hover:text-white"
+                }`}
+              >
+                <Package className="w-3.5 h-3.5" />
+                Bodega ({inventory.length})
+              </button>
+            </div>
+            <span className="sm:hidden text-[11px] font-medium text-[#b5b2c9] shrink-0">
+              Central de Materiales
+            </span>
+          </div>
         </div>
       </header>
 
