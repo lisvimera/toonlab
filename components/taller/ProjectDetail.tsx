@@ -542,10 +542,17 @@ export function ProjectDetail({
             )}
           </div>
 
-          <div className="text-right text-[11px] text-[#9d98b4] space-y-0.5">
-            {project.targetEndDate && (
-              <p>Meta entrega: {project.targetEndDate}</p>
-            )}
+          <div className="text-right text-[11px] text-[#9d98b4] space-y-1">
+            <button
+              type="button"
+              onClick={() => setEditingProject(true)}
+              className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-[#c8c3f2] hover:bg-white/10"
+              title="Cambiar fecha de entrega"
+            >
+              {project.targetEndDate
+                ? `Entrega: ${project.targetEndDate}`
+                : "+ Definir fecha entrega"}
+            </button>
             {project.estimatedHours > 0 && (
               <p>Tiempo est.: {project.estimatedHours} h</p>
             )}

@@ -68,6 +68,9 @@ export function TallerApp() {
   const [newHours, setNewHours] = useState("");
   const [newHourlyRate, setNewHourlyRate] = useState("10000");
   const [newMarginPct, setNewMarginPct] = useState("20");
+  const [newTargetEndDate, setNewTargetEndDate] = useState(() =>
+    new Date(Date.now() + 30 * 86400_000).toISOString().slice(0, 10)
+  );
   const [cloneFromId, setCloneFromId] = useState<string>("");
   const [creating, setCreating] = useState(false);
 
@@ -216,6 +219,7 @@ export function TallerApp() {
           estimatedHours: Number(newHours || 0),
           hourlyRate: Number(newHourlyRate || 10000),
           profitMarginPct: Number(newMarginPct || 0),
+          targetEndDate: newTargetEndDate || null,
           cloneFromId: cloneFromId || null,
         }),
       });
@@ -229,6 +233,9 @@ export function TallerApp() {
       setNewHours("");
       setNewHourlyRate("10000");
       setNewMarginPct("20");
+      setNewTargetEndDate(
+        new Date(Date.now() + 30 * 86400_000).toISOString().slice(0, 10)
+      );
       setCloneFromId("");
       setActiveProject(data.project);
       await loadProjects();
@@ -517,6 +524,18 @@ export function TallerApp() {
                     value={newMarginPct}
                     onChange={(e) => setNewMarginPct(e.target.value)}
                     placeholder="Ej. 20"
+                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2.5 text-sm text-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] text-[#9d98b4] mb-1">
+                    Fecha de entrega
+                  </label>
+                  <input
+                    type="date"
+                    value={newTargetEndDate}
+                    onChange={(e) => setNewTargetEndDate(e.target.value)}
                     className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2.5 text-sm text-white"
                   />
                 </div>
