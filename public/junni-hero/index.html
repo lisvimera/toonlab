@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
 
 <head>
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<meta name="color-scheme" content="dark">
-	<title>Kora - Independent Creative Agency</title>
+	<title>ToonLab — LNA Artes Plásticas</title>
 	<link rel="icon" href="/icon.svg" type="image/svg+xml">
 	<link rel="stylesheet" href="./css/style.css">
 </head>
@@ -37,17 +37,25 @@
 		</div>
 		<div class="content">
 			<div class="header">
-				<div class="header-logo"><svg viewBox="0 0 260 90" fill="none" xmlns="http://www.w3.org/2000/svg"
-						role="img" aria-label="LNA Artes Plásticas"><text x="130" y="61" text-anchor="middle"
-							fill="white" font-family="Arial, sans-serif" font-weight="700" font-size="64"
-							letter-spacing="-3">LNA</text><text x="130" y="83" text-anchor="middle" fill="#b9bbc6"
-							font-family="Arial, sans-serif" font-size="9" letter-spacing="3">ARTES
+				<div class="header-left" aria-hidden="true"></div>
+				<div class="header-logo"><svg id="header-logo-svg" viewBox="0 0 260 90" fill="none" xmlns="http://www.w3.org/2000/svg"
+						role="img" aria-label="LNA Artes Plásticas"><text x="130" y="54" text-anchor="middle"
+							fill="white" font-family="Arial, sans-serif" font-weight="700" font-size="58"
+							letter-spacing="-3">LNA</text><text id="logo-subtitle" x="130" y="80" text-anchor="middle" fill="#d4d6e0"
+							font-family="Arial, sans-serif" font-weight="600" font-size="14" letter-spacing="2.5">ARTES
 							PLÁSTICAS</text></svg>
+				</div>
+				<div class="header-right">
+					<div class="lang-toggle-container" role="group" aria-label="Language">
+						<button type="button" class="lang-btn active" data-lang="es" aria-pressed="true">ES</button>
+						<span class="lang-separator" aria-hidden="true">/</span>
+						<button type="button" class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
+					</div>
 				</div>
 			</div>
 			<div class="section-wrap" data-visible="false">
 				<div class="scroll">
-					<button class="scroll-btn">EXPLORE</button>
+					<button class="scroll-btn">EXPLORAR</button>
 					<div class="scroll-fillCircle"></div>
 					<svg class="scroll-circle" xmlns="http://www.w3.org/2000/svg" width="200" height="200"
 						viewBox="0 0 200 200" fill="none" color="#fff">
@@ -102,7 +110,7 @@
 					<button class="footer-timeline-item" type="button" data-section="2"
 						aria-label="Digital experiences"></button>
 				</div>
-				<button class="footer-continue" type="button" aria-label="Continue to the page">Continue <span
+				<button class="footer-continue" type="button" aria-label="Continuar a la página"><span class="footer-continue-label">Continuar</span> <span
 						aria-hidden="true">↓</span></button>
 				<div class="footer-copyright">
 					ToonLab © 2026 - Bitácora de Artes Plásticas
@@ -110,6 +118,92 @@
 			</div>
 		</div>
 	</div>
+	<script>
+		(function () {
+			var STORAGE_KEY = "toonlab-lang";
+			var DICT = {
+				es: {
+					title: "ToonLab — LNA Artes Plásticas",
+					logoAria: "LNA Artes Plásticas",
+					logoSubtitle: "ARTES PLÁSTICAS",
+					explore: "EXPLORAR",
+					continueLabel: "Continuar",
+					continueAria: "Continuar a la página",
+					copyright: "ToonLab © 2026 - Bitácora de Artes Plásticas"
+				},
+				en: {
+					title: "ToonLab — LNA Plastic Arts",
+					logoAria: "LNA Plastic Arts",
+					logoSubtitle: "PLASTIC ARTS",
+					explore: "EXPLORE",
+					continueLabel: "Continue",
+					continueAria: "Continue to the page",
+					copyright: "ToonLab © 2026 - Plastic Arts Journal"
+				}
+			};
+
+			function getInitialLang() {
+				try {
+					var saved = localStorage.getItem(STORAGE_KEY);
+					if (saved === "es" || saved === "en") return saved;
+				} catch (e) {}
+				return "es";
+			}
+
+			function applyLang(lang) {
+				var safeLang = lang === "en" ? "en" : "es";
+				var t = DICT[safeLang];
+				window.__toonlabLang = safeLang;
+				document.documentElement.lang = safeLang;
+				document.title = t.title;
+
+				var logoSvg = document.getElementById("header-logo-svg");
+				if (logoSvg) logoSvg.setAttribute("aria-label", t.logoAria);
+
+				var logoSub = document.getElementById("logo-subtitle");
+				if (logoSub) logoSub.textContent = t.logoSubtitle;
+
+				var scrollBtn = document.querySelector(".scroll-btn");
+				if (scrollBtn) scrollBtn.textContent = t.explore;
+
+				var continueBtn = document.querySelector(".footer-continue");
+				if (continueBtn) continueBtn.setAttribute("aria-label", t.continueAria);
+
+				var continueLabel = document.querySelector(".footer-continue-label");
+				if (continueLabel) continueLabel.textContent = t.continueLabel;
+
+				var copyright = document.querySelector(".footer-copyright");
+				if (copyright) copyright.textContent = t.copyright;
+
+				var buttons = document.querySelectorAll(".lang-btn[data-lang]");
+				for (var i = 0; i < buttons.length; i++) {
+					var btn = buttons[i];
+					var active = btn.getAttribute("data-lang") === safeLang;
+					btn.classList.toggle("active", active);
+					btn.setAttribute("aria-pressed", active ? "true" : "false");
+				}
+
+				try {
+					localStorage.setItem(STORAGE_KEY, safeLang);
+				} catch (e) {}
+
+				if (typeof window.__updateToonlabDisplayTex === "function") {
+					window.__updateToonlabDisplayTex(safeLang);
+				}
+			}
+
+			window.setToonlabLang = applyLang;
+
+			var buttons = document.querySelectorAll(".lang-btn[data-lang]");
+			for (var i = 0; i < buttons.length; i++) {
+				buttons[i].addEventListener("click", function () {
+					applyLang(this.getAttribute("data-lang"));
+				});
+			}
+
+			applyLang(getInitialLang());
+		})();
+	</script>
 	<script src="./js/script.js"></script>
 </body>
 

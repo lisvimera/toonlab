@@ -83,3 +83,80 @@
 .pill-btn:hover svg {
   transform: scale(1.08);
 }
+
+/* Header 3-column layout & Language Toggle (matching VimerArt Agency) */
+.header {
+  justify-content: space-between;
+  padding: 0 40px;
+}
+
+.header-left,
+.header-right {
+  flex: 1;
+  display: flex;
+  align-items: center;
+}
+
+.header-right {
+  justify-content: flex-end;
+}
+
+.lang-toggle-container {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: Arial, sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  color: #ffffff;
+}
+
+.lang-btn {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: #ffffff;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  opacity: 0.4;
+  transition: opacity 0.3s;
+}
+
+.lang-btn.active {
+  opacity: 1;
+  font-weight: 500;
+}
+
+.lang-btn:hover {
+  opacity: 0.8;
+}
+
+.lang-separator {
+  opacity: 0.2;
+  user-select: none;
+}
+
+@media only screen and (max-width: 800px) {
+  .header {
+    padding: 0 12px;
+  }
+  .lang-toggle-container {
+    font-size: 10px;
+    gap: 4px;
+  }
+}
+
+/* Improve footer copyright legibility to match Agency / Academy */
+.footer-copyright {
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+@media only screen and (max-width: 800px) {
+  .footer-copyright {
+    font-size: 9px;
+    letter-spacing: 0.03em;
+  }
+}
