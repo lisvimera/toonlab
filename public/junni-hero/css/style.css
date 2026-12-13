@@ -160,3 +160,13 @@
     letter-spacing: 0.03em;
   }
 }
+
+/* Match Julio.svg aspect ratio (519.24 x 330.7) so DOM and canvas snapshot align without distortion */
+.kora-loader-bunny {
+  width: 160px;
+  height: 102px;
+}
+
+.kora-loader-shadow {
+  width: 96px;
+}
