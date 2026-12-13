@@ -170,3 +170,19 @@
 .kora-loader-shadow {
   width: 96px;
 }
+
+.kora-loader-percent {
+  margin-top: 14px;
+  color: #c8c3f2;
+  font-family: "Jura", "Roboto", ui-monospace, monospace;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.9;
+  transition: opacity 0.25s ease;
+}
+
+.kora-loader[data-state="ready"] .kora-loader-percent {
+  opacity: 0;
+}
