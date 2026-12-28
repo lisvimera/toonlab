@@ -1,0 +1,196 @@
+/* Light theme overrides scoped to /taller */
+
+.taller-root[data-theme="light"] {
+  background-color: #f4f5f9;
+  color: #141624;
+  color-scheme: light;
+}
+
+.taller-root[data-theme="light"] .bg-\[\#181a24\],
+.taller-root[data-theme="light"] .bg-\[\#181a24\]\/95 {
+  background-color: rgba(244, 245, 249, 0.96);
+}
+
+.taller-root[data-theme="light"] .bg-\[\#222533\],
+.taller-root[data-theme="light"] .bg-\[\#1b1e2b\],
+.taller-root[data-theme="light"] .bg-\[\#1d202d\],
+.taller-root[data-theme="light"] .bg-\[\#26293a\] {
+  background-color: #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+}
+
+.taller-root[data-theme="light"] .bg-\[\#151721\],
+.taller-root[data-theme="light"] .bg-\[\#161822\],
+.taller-root[data-theme="light"] .bg-\[\#161822\]\/80,
+.taller-root[data-theme="light"] .bg-\[\#11131b\],
+.taller-root[data-theme="light"] .bg-\[\#0f1119\] {
+  background-color: #eef0f6;
+}
+
+.taller-root[data-theme="light"] .bg-white\/5,
+.taller-root[data-theme="light"] .bg-white\/\[0\.03\] {
+  background-color: rgba(15, 23, 42, 0.04);
+}
+
+.taller-root[data-theme="light"] .bg-white\/10 {
+  background-color: rgba(15, 23, 42, 0.09);
+}
+
+.taller-root[data-theme="light"] .bg-white\/40 {
+  background-color: rgba(15, 23, 42, 0.42);
+}
+
+.taller-root[data-theme="light"] .hover\:bg-white\/10:hover,
+.taller-root[data-theme="light"] .hover\:bg-white\/15:hover {
+  background-color: rgba(15, 23, 42, 0.08);
+}
+
+.taller-root[data-theme="light"] .border-white\/10,
+.taller-root[data-theme="light"] .border-white\/12,
+.taller-root[data-theme="light"] .border-white\/14,
+.taller-root[data-theme="light"] .border-white\/15,
+.taller-root[data-theme="light"] .border-white\/20,
+.taller-root[data-theme="light"] .border-white\/25,
+.taller-root[data-theme="light"] .border-white\/30 {
+  border-color: rgba(15, 23, 42, 0.14);
+}
+
+.taller-root[data-theme="light"] .hover\:border-white\/25:hover {
+  border-color: rgba(15, 23, 42, 0.28);
+}
+
+.taller-root[data-theme="light"] .text-white,
+.taller-root[data-theme="light"] .text-white\/90,
+.taller-root[data-theme="light"] .text-\[\#f4f4f8\],
+.taller-root[data-theme="light"] .hover\:text-white:hover,
+.taller-root[data-theme="light"] .group:hover .group-hover\:text-white {
+  color: #141624;
+}
+
+.taller-root[data-theme="light"] .text-\[\#b5b2c9\],
+.taller-root[data-theme="light"] .text-\[\#9d98b4\] {
+  color: #52556a;
+}
+
+.taller-root[data-theme="light"] .placeholder\:text-white\/30::placeholder,
+.taller-root[data-theme="light"] .placeholder\:text-white\/35::placeholder {
+  color: rgba(20, 22, 36, 0.42);
+}
+
+/* Status & accent text contrast on light backgrounds */
+.taller-root[data-theme="light"] .text-emerald-300,
+.taller-root[data-theme="light"] .text-emerald-200,
+.taller-root[data-theme="light"] .text-emerald-200\/80,
+.taller-root[data-theme="light"] .text-emerald-300\/70,
+.taller-root[data-theme="light"] .text-emerald-100\/70,
+.taller-root[data-theme="light"] .text-emerald-100\/60 {
+  color: #047857;
+}
+
+.taller-root[data-theme="light"] .text-amber-200,
+.taller-root[data-theme="light"] .text-amber-300 {
+  color: #b45309;
+}
+
+.taller-root[data-theme="light"] .text-rose-300,
+.taller-root[data-theme="light"] .text-rose-200,
+.taller-root[data-theme="light"] .text-rose-300\/80 {
+  color: #be123c;
+}
+
+.taller-root[data-theme="light"] .text-sky-300,
+.taller-root[data-theme="light"] .text-sky-200 {
+  color: #0369a1;
+}
+
+.taller-root[data-theme="light"] .text-\[\#c8c3f2\] {
+  color: #5b52c9;
+}
+
+.taller-root[data-theme="light"] .text-\[\#c8c3f2\]\/60 {
+  color: rgba(91, 82, 201, 0.78);
+}
+
+.taller-root[data-theme="light"] .bg-\[\#c8c3f2\]\/5 {
+  background-color: rgba(91, 82, 201, 0.06);
+}
+
+.taller-root[data-theme="light"] .bg-\[\#c8c3f2\]\/10 {
+  background-color: rgba(91, 82, 201, 0.1);
+}
+
+.taller-root[data-theme="light"] .bg-\[\#c8c3f2\]\/15 {
+  background-color: rgba(91, 82, 201, 0.14);
+}
+
+.taller-root[data-theme="light"] .bg-\[\#c8c3f2\]\/20 {
+  background-color: rgba(91, 82, 201, 0.18);
+}
+
+.taller-root[data-theme="light"] .border-\[\#c8c3f2\]\/20,
+.taller-root[data-theme="light"] .border-\[\#c8c3f2\]\/25,
+.taller-root[data-theme="light"] .border-\[\#c8c3f2\]\/30,
+.taller-root[data-theme="light"] .border-\[\#c8c3f2\]\/40 {
+  border-color: rgba(91, 82, 201, 0.35);
+}
+
+.taller-root[data-theme="light"] .accent-\[\#c8c3f2\] {
+  accent-color: #5b52c9;
+}
+
+/* Light gradient for summary / profit card */
+.taller-root[data-theme="light"] .from-emerald-500\/20.via-\[\#1a2c25\].to-\[\#222533\] {
+  background-image: linear-gradient(
+    to bottom right,
+    rgba(16, 185, 129, 0.14),
+    #ecfdf5,
+    #ffffff
+  );
+}
+
+/* Keep active lavender pills & primary buttons crisp */
+.taller-root[data-theme="light"] .bg-\[\#c8c3f2\] {
+  background-color: #c8c3f2;
+  color: #010103;
+}
+
+/* Preserve black top header and bottom footer matching main site */
+.taller-root[data-theme="light"] .taller-chrome-dark {
+  background-color: #000000;
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.taller-root[data-theme="light"] .taller-chrome-dark .bg-white\/5 {
+  background-color: rgba(255, 255, 255, 0.06);
+}
+
+.taller-root[data-theme="light"] .taller-chrome-dark .hover\:bg-white\/10:hover {
+  background-color: rgba(255, 255, 255, 0.12);
+}
+
+.taller-root[data-theme="light"] .taller-chrome-dark .border-white\/10,
+.taller-root[data-theme="light"] .taller-chrome-dark .border-white\/15 {
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.taller-root[data-theme="light"] .taller-chrome-dark .text-white,
+.taller-root[data-theme="light"] .taller-chrome-dark .hover\:text-white:hover {
+  color: #ffffff;
+}
+
+.taller-root[data-theme="light"] .taller-chrome-dark .text-white\/65 {
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.taller-root[data-theme="light"] .taller-chrome-dark .text-\[\#b5b2c9\] {
+  color: #b5b2c9;
+}
+
+.taller-root[data-theme="light"] .taller-chrome-dark .bg-\[\#161822\] {
+  background-color: #161822;
+}
+
+.taller-root[data-theme="light"] .taller-chrome-dark .text-\[\#c8c3f2\] {
+  color: #c8c3f2;
+}

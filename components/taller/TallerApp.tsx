@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from "react";
 import {
   CheckCircle2,
   Copy,
-  Download,
   FolderKanban,
   Loader2,
   LogOut,
@@ -25,6 +24,9 @@ import {
 import { TallerLogin } from "./TallerLogin";
 import { ProjectDetail } from "./ProjectDetail";
 import { BodegaView } from "./BodegaView";
+import { ThemeToggleButton } from "./ThemeToggleButton";
+import { ExportMenu } from "./ExportMenu";
+import { useTallerTheme } from "@/lib/taller/useTallerTheme";
 
 interface AuthState {
   loading: boolean;
@@ -34,6 +36,8 @@ interface AuthState {
 }
 
 export function TallerApp() {
+  const { theme, toggleTheme } = useTallerTheme();
+  const [siteLang, setSiteLang] = useState<"es" | "en">("es");
   const [auth, setAuth] = useState<AuthState>({
     loading: true,
     authenticated: false,
@@ -152,6 +156,17 @@ export function TallerApp() {
     void checkSession();
   }, [checkSession]);
 
+  useEffect(() => {
+    try {
+      const savedLang = window.localStorage.getItem("toonlab-lang");
+      if (savedLang === "en" || savedLang === "es") {
+        setSiteLang(savedLang);
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+  }, []);
+
   const handleLogout = async () => {
     await fetch("/api/taller/auth", { method: "DELETE" });
     setActiveProject(null);
@@ -242,7 +257,10 @@ export function TallerApp() {
 
   if (auth.loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#181a24] text-[#b5b2c9]">
+      <div
+        data-theme={theme}
+        className="taller-root min-h-screen flex items-center justify-center bg-[#181a24] text-[#b5b2c9]"
+      >
         <Loader2 className="w-6 h-6 animate-spin" />
       </div>
     );
@@ -253,6 +271,8 @@ export function TallerApp() {
       <TallerLogin
         authConfigured={auth.authConfigured}
         dbConfigured={auth.dbConfigured}
+        theme={theme}
+        onToggleTheme={toggleTheme}
         onSuccess={() => {
           void checkSession();
         }}
@@ -261,11 +281,14 @@ export function TallerApp() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#181a24] text-[#f4f4f8]">
+    <div
+      data-theme={theme}
+      className="taller-root min-h-screen flex flex-col bg-[#181a24] text-[#f4f4f8]"
+    >
       <header className="sticky top-0 z-20">
         {/* Barra superior negra con LNA centrado igual a la portada */}
-        <div className="bg-black border-b border-white/10">
-          <div className="max-w-4xl mx-auto px-4 h-[56px] sm:h-[68px] grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+        <div className="taller-chrome-dark bg-black border-b border-white/10">
+          <div className="w-full px-3 sm:px-[40px] h-[50px] sm:h-[70px] grid grid-cols-[1fr_auto_1fr] items-center gap-2">
             <div className="min-w-0" />
 
             <div className="flex items-center justify-center">
@@ -274,60 +297,42 @@ export function TallerApp() {
                 fill="none"
                 xmlns="http://www.w3.org/2000/svg"
                 role="img"
-                aria-label="LNA Artes Plásticas"
-                className="w-[104px] sm:w-[128px] h-auto"
+                aria-label={
+                  siteLang === "en"
+                    ? "LNA Plastic Arts"
+                    : "LNA Artes Plásticas"
+                }
+                className="w-[128px] h-[48px]"
               >
                 <text
                   x="130"
-                  y="61"
+                  y="54"
                   textAnchor="middle"
                   fill="white"
                   fontFamily="Arial, sans-serif"
                   fontWeight="700"
-                  fontSize="64"
+                  fontSize="58"
                   letterSpacing="-3"
                 >
                   LNA
                 </text>
                 <text
                   x="130"
-                  y="83"
+                  y="80"
                   textAnchor="middle"
-                  fill="#b9bbc6"
+                  fill="#d4d6e0"
                   fontFamily="Arial, sans-serif"
-                  fontSize="9"
-                  letterSpacing="3"
+                  fontWeight="600"
+                  fontSize="14"
+                  letterSpacing="2.5"
                 >
-                  ARTES PLÁSTICAS
+                  {siteLang === "en" ? "PLASTIC ARTS" : "ARTES PLÁSTICAS"}
                 </text>
               </svg>
             </div>
 
             <div className="flex items-center justify-end gap-1.5 sm:gap-2">
-              <a
-                href={
-                  activeTab === "bodega"
-                    ? "/api/taller/export?format=inventory-csv"
-                    : "/api/taller/export?format=csv"
-                }
-                title={
-                  activeTab === "bodega"
-                    ? "Exportar bodega a CSV"
-                    : "Exportar proyectos a CSV"
-                }
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-white hover:bg-white/10"
-              >
-                <Download className="w-3.5 h-3.5" />
-                CSV
-              </a>
-              <a
-                href="/api/taller/export?format=json"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-2.5 sm:px-3 py-1.5 text-xs text-white hover:bg-white/10"
-                title="Descargar respaldo completo"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Respaldo</span>
-              </a>
+              <ExportMenu />
               <button
                 type="button"
                 onClick={handleLogout}
@@ -372,6 +377,8 @@ export function TallerApp() {
                 Bodega ({inventory.length})
               </button>
             </div>
+
+            <ThemeToggleButton theme={theme} onToggle={toggleTheme} />
           </div>
         </div>
       </header>
@@ -767,23 +774,15 @@ export function TallerApp() {
                 })}
               </div>
             )}
-
-            <div className="sm:hidden flex justify-center pt-2">
-              <a
-                href="/api/taller/export?format=csv"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-white/12 bg-white/5 px-4 py-2 text-xs text-[#b5b2c9]"
-              >
-                <Download className="w-3.5 h-3.5" />
-                Exportar tabla Excel (CSV)
-              </a>
-            </div>
           </>
         )}
       </main>
 
-      <footer className="w-full h-[50px] sm:h-[60px] bg-black border-t border-white/10 px-[5%] sm:px-[6%] flex items-center justify-end">
-        <div className="text-right font-['Roboto',sans-serif] text-[6px] sm:text-[8px] tracking-[0.2em] text-[#777]">
-          ToonLab © 2026 - Bitácora de Artes Plásticas
+      <footer className="taller-chrome-dark w-full h-[50px] sm:h-[60px] bg-black border-t border-white/10 px-[5%] sm:px-[6%] flex items-center justify-end">
+        <div className="text-right font-['Roboto',sans-serif] text-[9px] sm:text-[11px] tracking-[0.03em] sm:tracking-[0.05em] text-white/65">
+          {siteLang === "en"
+            ? "ToonLab © 2026 - Plastic Arts Journal"
+            : "ToonLab © 2026 - Bitácora de Artes Plásticas"}
         </div>
       </footer>
     </div>

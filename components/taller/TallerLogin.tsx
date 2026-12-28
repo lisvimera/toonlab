@@ -2,16 +2,22 @@
 
 import { useState } from "react";
 import { Lock, AlertTriangle, Loader2 } from "lucide-react";
+import { TallerTheme } from "@/lib/taller/useTallerTheme";
+import { ThemeToggleButton } from "./ThemeToggleButton";
 
 interface TallerLoginProps {
   authConfigured: boolean;
   dbConfigured: boolean;
+  theme: TallerTheme;
+  onToggleTheme: () => void;
   onSuccess: () => void;
 }
 
 export function TallerLogin({
   authConfigured,
   dbConfigured,
+  theme,
+  onToggleTheme,
   onSuccess,
 }: TallerLoginProps) {
   const [password, setPassword] = useState("");
@@ -47,7 +53,13 @@ export function TallerLogin({
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-10 bg-[#181a24]">
+    <div
+      data-theme={theme}
+      className="taller-root min-h-screen flex items-center justify-center px-4 py-10 bg-[#181a24] relative"
+    >
+      <div className="absolute top-4 right-4">
+        <ThemeToggleButton theme={theme} onToggle={onToggleTheme} />
+      </div>
       <div className="w-full max-w-sm rounded-2xl border border-white/12 bg-[#222533] p-6 shadow-2xl">
         <div className="flex items-center gap-3 mb-5">
           <div className="h-11 w-11 rounded-xl bg-[#c8c3f2]/15 border border-[#c8c3f2]/30 flex items-center justify-center text-[#c8c3f2]">

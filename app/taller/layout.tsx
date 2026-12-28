@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import "./taller-theme.css";
 
 export const metadata: Metadata = {
   title: "Central de Materiales — ToonLab",
