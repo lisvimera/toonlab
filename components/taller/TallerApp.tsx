@@ -779,10 +779,13 @@ export function TallerApp() {
       </main>
 
       <footer className="taller-chrome-dark w-full h-[50px] sm:h-[60px] bg-black border-t border-white/10 px-[5%] sm:px-[6%] flex items-center justify-end">
-        <div className="text-right font-['Roboto',sans-serif] text-[9px] sm:text-[11px] tracking-[0.03em] sm:tracking-[0.05em] text-white/65">
+        <div
+          className="text-right font-['Roboto',sans-serif] text-[9px] sm:text-[11px] tracking-[0.03em] sm:tracking-[0.05em] text-white/65"
+          suppressHydrationWarning
+        >
           {siteLang === "en"
-            ? "ToonLab © 2026 - Plastic Arts Journal"
-            : "ToonLab © 2026 - Bitácora de Artes Plásticas"}
+            ? `ToonLab © ${new Date().getFullYear()} - Plastic Arts Journal`
+            : `ToonLab © ${new Date().getFullYear()} - Bitácora de Artes Plásticas`}
         </div>
       </footer>
     </div>
