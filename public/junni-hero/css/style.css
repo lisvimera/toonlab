@@ -147,7 +147,11 @@
   }
 }
 
-/* Improve footer copyright legibility to match Agency / Academy */
+/* Compact footer bar and legible copyright */
+.footer {
+  height: 44px;
+}
+
 .footer-copyright {
   font-size: 11px;
   letter-spacing: 0.05em;
@@ -155,6 +159,10 @@
 }
 
 @media only screen and (max-width: 800px) {
+  .footer {
+    height: 38px;
+  }
+
   .footer-copyright {
     font-size: 9px;
     letter-spacing: 0.03em;

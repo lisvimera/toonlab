@@ -332,6 +332,7 @@ export function TallerApp() {
             </div>
 
             <div className="flex items-center justify-end gap-1.5 sm:gap-2">
+              <ThemeToggleButton theme={theme} onToggle={toggleTheme} />
               <ExportMenu />
               <button
                 type="button"
@@ -377,8 +378,6 @@ export function TallerApp() {
                 Bodega ({inventory.length})
               </button>
             </div>
-
-            <ThemeToggleButton theme={theme} onToggle={toggleTheme} />
           </div>
         </div>
       </header>
@@ -778,7 +777,7 @@ export function TallerApp() {
         )}
       </main>
 
-      <footer className="taller-chrome-dark w-full h-[50px] sm:h-[60px] bg-black border-t border-white/10 px-[5%] sm:px-[6%] flex items-center justify-end">
+      <footer className="taller-chrome-dark w-full h-[38px] sm:h-[44px] bg-black border-t border-white/10 px-[5%] sm:px-[6%] flex items-center justify-end">
         <div
           className="text-right font-['Roboto',sans-serif] text-[9px] sm:text-[11px] tracking-[0.03em] sm:tracking-[0.05em] text-white/65"
           suppressHydrationWarning

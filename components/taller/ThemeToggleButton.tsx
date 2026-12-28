@@ -17,14 +17,13 @@ export function ThemeToggleButton({ theme, onToggle }: ThemeToggleButtonProps) {
       onClick={onToggle}
       aria-label={isLight ? "Cambiar a tema oscuro" : "Cambiar a tema claro"}
       title={isLight ? "Tema oscuro" : "Tema claro"}
-      className="inline-flex items-center gap-2.5 group focus:outline-none"
+      className="w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-white/15 bg-white/5 hover:bg-white/10 inline-flex items-center justify-center text-[#b5b2c9] hover:text-white transition-colors focus:outline-none"
     >
-      <span className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[#b5b2c9] group-hover:text-white transition-colors">
-        Tema
-      </span>
-      <span className="w-8 h-8 rounded-full border border-white/15 bg-white/5 group-hover:bg-white/10 flex items-center justify-center text-[#b5b2c9] group-hover:text-white transition-colors">
-        {isLight ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
-      </span>
+      {isLight ? (
+        <Moon className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
+      ) : (
+        <Sun className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
+      )}
     </button>
   );
 }
