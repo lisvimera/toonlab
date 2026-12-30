@@ -375,14 +375,14 @@ export default function HomePage() {
 
       {/* Footer */}
       <footer
-        className={`relative z-30 flex h-[38px] sm:h-[44px] w-full shrink-0 items-center justify-end px-[5%] sm:px-[6%] transition-colors duration-300 ${
+        className={`relative z-30 flex h-[38px] sm:h-[44px] w-full shrink-0 items-center justify-center px-[5%] sm:px-[6%] transition-colors duration-300 ${
           isLight
             ? "bg-[#f7f5f0] text-[#161513] border-t border-black/10"
             : "bg-black text-white"
         }`}
       >
         <div
-          className={`text-right font-['Roboto',sans-serif] text-[9px] sm:text-[11px] tracking-[0.03em] sm:tracking-[0.05em] ${
+          className={`text-center font-['Roboto',sans-serif] text-[9px] sm:text-[11px] tracking-[0.03em] sm:tracking-[0.05em] ${
             isLight ? "text-black/60" : "text-white/65"
           }`}
         >
