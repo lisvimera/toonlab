@@ -355,7 +355,7 @@ const PL_CSS = [
   ".pl-btn:focus-visible{outline:2px solid var(--pl-ink);outline-offset:2px}",
   ".pl-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}",
   "@keyframes pl-in{from{transform:translateY(100%);opacity:0}to{transform:none;opacity:1}}",
-  "@media (max-width:640px){.pl-bar{justify-content:flex-end;bottom:18px}.pl-cap{position:absolute;left:0;right:0;bottom:104px;max-width:70vw}.pl-sub{white-space:normal}}",
+  "@media (max-width:640px){.pl-bar{justify-content:flex-end;bottom:18px}.pl-cap{position:absolute;left:0;bottom:104px;max-width:39vw}.pl-title{white-space:normal;font-size:16px;line-height:1.15}.pl-sub{white-space:normal;font-size:11px;line-height:1.35}}",
   "@media (prefers-reduced-motion:reduce){.pl-cap>*{animation:none}.pl-print{transition:none}}",
 ].join("\n");
 

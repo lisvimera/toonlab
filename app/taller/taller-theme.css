@@ -1,22 +1,67 @@
+/* Softer, lifted dark theme overrides scoped to /taller */
+
+.taller-root[data-theme="dark"] {
+  background-color: #222430;
+  color: #f4f4f8;
+  color-scheme: dark;
+}
+
+.taller-root[data-theme="dark"] .bg-\[\#181a24\],
+.taller-root[data-theme="dark"] .bg-\[\#181a24\]\/95 {
+  background-color: rgba(34, 36, 48, 0.95);
+}
+
+.taller-root[data-theme="dark"] .bg-\[\#222533\],
+.taller-root[data-theme="dark"] .bg-\[\#1b1e2b\],
+.taller-root[data-theme="dark"] .bg-\[\#1d202d\],
+.taller-root[data-theme="dark"] .bg-\[\#26293a\] {
+  background-color: #2c2f3f;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+}
+
+.taller-root[data-theme="dark"] .bg-\[\#151721\],
+.taller-root[data-theme="dark"] .bg-\[\#161822\],
+.taller-root[data-theme="dark"] .bg-\[\#161822\]\/80,
+.taller-root[data-theme="dark"] .bg-\[\#11131b\],
+.taller-root[data-theme="dark"] .bg-\[\#0f1119\] {
+  background-color: #252836;
+}
+
+.taller-root[data-theme="dark"] .bg-white\/5,
+.taller-root[data-theme="dark"] .bg-white\/\[0\.03\] {
+  background-color: rgba(255, 255, 255, 0.07);
+}
+
+.taller-root[data-theme="dark"] .border-white\/10,
+.taller-root[data-theme="dark"] .border-white\/12,
+.taller-root[data-theme="dark"] .border-white\/14 {
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.taller-root[data-theme="dark"] .text-\[\#b5b2c9\],
+.taller-root[data-theme="dark"] .text-\[\#9d98b4\] {
+  color: #c4c1d6;
+}
+
 /* Light theme overrides scoped to /taller */
 
 .taller-root[data-theme="light"] {
-  background-color: #f4f5f9;
-  color: #141624;
+  background-color: #f4f0e8;
+  color: #161513;
   color-scheme: light;
 }
 
 .taller-root[data-theme="light"] .bg-\[\#181a24\],
 .taller-root[data-theme="light"] .bg-\[\#181a24\]\/95 {
-  background-color: rgba(244, 245, 249, 0.96);
+  background-color: rgba(244, 240, 232, 0.96);
 }
 
 .taller-root[data-theme="light"] .bg-\[\#222533\],
 .taller-root[data-theme="light"] .bg-\[\#1b1e2b\],
 .taller-root[data-theme="light"] .bg-\[\#1d202d\],
 .taller-root[data-theme="light"] .bg-\[\#26293a\] {
-  background-color: #ffffff;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+  background-color: #fbfaf7;
+  box-shadow: 0 1px 3px rgba(22, 21, 19, 0.06);
 }
 
 .taller-root[data-theme="light"] .bg-\[\#151721\],
@@ -24,25 +69,25 @@
 .taller-root[data-theme="light"] .bg-\[\#161822\]\/80,
 .taller-root[data-theme="light"] .bg-\[\#11131b\],
 .taller-root[data-theme="light"] .bg-\[\#0f1119\] {
-  background-color: #eef0f6;
+  background-color: #ece7dc;
 }
 
 .taller-root[data-theme="light"] .bg-white\/5,
 .taller-root[data-theme="light"] .bg-white\/\[0\.03\] {
-  background-color: rgba(15, 23, 42, 0.04);
+  background-color: rgba(22, 21, 19, 0.045);
 }
 
 .taller-root[data-theme="light"] .bg-white\/10 {
-  background-color: rgba(15, 23, 42, 0.09);
+  background-color: rgba(22, 21, 19, 0.09);
 }
 
 .taller-root[data-theme="light"] .bg-white\/40 {
-  background-color: rgba(15, 23, 42, 0.42);
+  background-color: rgba(22, 21, 19, 0.42);
 }
 
 .taller-root[data-theme="light"] .hover\:bg-white\/10:hover,
 .taller-root[data-theme="light"] .hover\:bg-white\/15:hover {
-  background-color: rgba(15, 23, 42, 0.08);
+  background-color: rgba(22, 21, 19, 0.08);
 }
 
 .taller-root[data-theme="light"] .border-white\/10,
@@ -52,11 +97,11 @@
 .taller-root[data-theme="light"] .border-white\/20,
 .taller-root[data-theme="light"] .border-white\/25,
 .taller-root[data-theme="light"] .border-white\/30 {
-  border-color: rgba(15, 23, 42, 0.14);
+  border-color: rgba(22, 21, 19, 0.13);
 }
 
 .taller-root[data-theme="light"] .hover\:border-white\/25:hover {
-  border-color: rgba(15, 23, 42, 0.28);
+  border-color: rgba(22, 21, 19, 0.26);
 }
 
 .taller-root[data-theme="light"] .text-white,
@@ -64,17 +109,17 @@
 .taller-root[data-theme="light"] .text-\[\#f4f4f8\],
 .taller-root[data-theme="light"] .hover\:text-white:hover,
 .taller-root[data-theme="light"] .group:hover .group-hover\:text-white {
-  color: #141624;
+  color: #161513;
 }
 
 .taller-root[data-theme="light"] .text-\[\#b5b2c9\],
 .taller-root[data-theme="light"] .text-\[\#9d98b4\] {
-  color: #52556a;
+  color: #5a564f;
 }
 
 .taller-root[data-theme="light"] .placeholder\:text-white\/30::placeholder,
 .taller-root[data-theme="light"] .placeholder\:text-white\/35::placeholder {
-  color: rgba(20, 22, 36, 0.42);
+  color: rgba(22, 21, 19, 0.42);
 }
 
 /* Status & accent text contrast on light backgrounds */
