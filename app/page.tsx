@@ -3,9 +3,19 @@
 import { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 import { SepiaBrushCanvas } from "@/components/SepiaBrushCanvas";
+import { ToonLabLoader } from "@/components/ToonLabLoader";
 import PolaroidLineCarousel, {
   type Slide,
 } from "@/components/ui/polaroid-line-carousel";
+
+const PRELOAD_ASSETS = [
+  "/LNA.webp",
+  "/Cat.png",
+  "/insta-mini.png",
+  "/Prints.png",
+  "/Julio.jpg",
+  "/cat-white.png",
+];
 
 type Lang = "es" | "en";
 type Theme = "dark" | "light";
@@ -159,6 +169,8 @@ export default function HomePage() {
         isLight ? "bg-[#f4f0e8] text-[#161513]" : "bg-black text-white"
       }`}
     >
+      <ToonLabLoader assets={PRELOAD_ASSETS} />
+
       {/* Top Header */}
       <header
         className={`relative z-30 flex h-[50px] sm:h-[70px] w-full shrink-0 items-center justify-between px-3 sm:px-[40px] transition-colors duration-300 ${
