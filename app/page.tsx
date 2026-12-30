@@ -302,7 +302,11 @@ export default function HomePage() {
               href="https://www.instagram.com/anelehonerom/"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-full border border-black/15 bg-white/75 px-4 py-2 text-xs font-medium text-[#161513] backdrop-blur-md transition hover:border-black/30 hover:bg-white/95"
+              className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-medium backdrop-blur-md transition ${
+                isLight
+                  ? "border-black/15 bg-white/80 text-[#161513] hover:border-black/30 hover:bg-white/95"
+                  : "border-white/20 bg-black/80 text-white hover:border-white/45 hover:bg-black"
+              }`}
             >
               <svg
                 width="16"
@@ -326,7 +330,11 @@ export default function HomePage() {
               href="https://www.youtube.com/@LNA_tubitoonist/shorts"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-full border border-black/15 bg-white/75 px-4 py-2 text-xs font-medium text-[#161513] backdrop-blur-md transition hover:border-black/30 hover:bg-white/95"
+              className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-medium backdrop-blur-md transition ${
+                isLight
+                  ? "border-black/15 bg-white/80 text-[#161513] hover:border-black/30 hover:bg-white/95"
+                  : "border-white/20 bg-black/80 text-white hover:border-white/45 hover:bg-black"
+              }`}
             >
               <svg
                 width="16"
@@ -344,7 +352,11 @@ export default function HomePage() {
               href="https://www.inprnt.com/gallery/lna/"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-full border border-black/15 bg-white/75 px-4 py-2 text-xs font-medium text-[#161513] backdrop-blur-md transition hover:border-black/30 hover:bg-white/95"
+              className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-medium backdrop-blur-md transition ${
+                isLight
+                  ? "border-black/15 bg-white/80 text-[#161513] hover:border-black/30 hover:bg-white/95"
+                  : "border-white/20 bg-black/80 text-white hover:border-white/45 hover:bg-black"
+              }`}
             >
               <svg
                 width="16"
