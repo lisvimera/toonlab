@@ -302,7 +302,7 @@ export function TallerApp() {
                     ? "LNA Plastic Arts"
                     : "LNA Artes Plásticas"
                 }
-                className="w-[128px] h-[48px]"
+                className="w-[135px] sm:w-[180px] h-auto"
               >
                 <text
                   x="130"
